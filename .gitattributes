@@ -1,0 +1,13 @@
+*.blend binary
+*.bin binary
+*.webp binary
+*.png binary
+*.jpg binary
+*.js text eol=lf
+*.cjs text eol=lf
+*.mjs text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.glsl text eol=lf
+*.py text eol=lf
+*.svg text eol=lf

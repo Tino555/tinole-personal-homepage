@@ -1,0 +1,66 @@
+/* Both documents use the same pixel grid, framing and horizon. */
+.lake-arrival {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  background: #130e33;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 16px max(8vh, calc(16px + env(safe-area-inset-bottom)));
+  color: #fff6df;
+  font: 500 clamp(13px, 1vw, 16px)/1.5 system-ui, 'PingFang SC', sans-serif;
+  letter-spacing: .17em;
+  text-shadow: 0 2px #170e37, 0 0 10px #100932;
+  -webkit-font-smoothing: antialiased;
+}
+.lake-arrival::before, .lake-arrival::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.lake-arrival::before {
+  --width: 100vw;
+  --left: 0px;
+  --height: 100dvh;
+  --sky: 100dvh;
+  --moon: min(26.6667dvh, 19.5122vw);
+  --moon-y: 29.2dvh;
+  background-image: url('%LAKE%'), url('%LAKE-MOON%'), url('%LAKE-SKY%');
+  background-size: var(--width) var(--height), var(--moon) var(--moon), var(--width) var(--sky);
+  background-position: var(--left) 100%, calc(var(--left) + .72 * var(--width) - var(--moon) / 2) calc(var(--moon-y) - var(--moon) / 2), var(--left) 0;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+@media (max-aspect-ratio: 11/10) {
+  .lake-arrival::before {
+    --width: max(84dvh, 116vw);
+    --left: clamp(calc(100vw - var(--width)), calc(66.8vw - .72 * var(--width)), 0px);
+    --height: 79.4dvh;
+    --sky: 109.18dvh;
+    --moon: min(15.7635dvh, 36.0902vw);
+    --moon-y: 54.3dvh;
+  }
+}
+.lake-arrival::after {
+  background: linear-gradient(transparent 67%, #0a052857 86%, #0a05288c);
+}
+.lake-arrival span { display: block; }
+.lake-arrival i {
+  width: 5px;
+  height: 5px;
+  margin: 0 0 12px;
+  background: #ffe89d;
+  box-shadow: -14px 0 #cf96f2, 14px 0 #ffb480;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .lake-arrival i { animation: lake-lights 1.1s steps(6) infinite alternate; }
+  @keyframes lake-lights {
+    0% { box-shadow: -14px -5px #fff5c4,14px 0 #ffba93; background: #ce9bff; }
+    50% { box-shadow: -14px 0 #ce9bff,14px 0 #ce9bff; transform: translateY(-3px); }
+    100% { box-shadow: -14px 0 #ffba93,14px -5px #fff5c4; background: #ce9bff; }
+  }
+}
