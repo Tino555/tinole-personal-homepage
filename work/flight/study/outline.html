@@ -156,7 +156,11 @@ main[inert],main[inert] *{pointer-events:none!important}
 <header><button id="brand" aria-label="回到首页"><img alt="Tinole" src="%LOGO%"><img hidden alt="Tinole" src="%DARK%"></button><nav aria-label="章节"><button>首页</button><button>航程</button><button>货舱</button><button>关于我</button></nav><button id="open-atlas" type="button" aria-haspopup="dialog" aria-controls="atlas">灵感星图</button></header>
 <main aria-live="polite"><div class="meta"></div><h1></h1><div class="tag"><b></b><i hidden></i><em hidden>建造中</em><a id="play" hidden>进入世界</a><a id="contact" href="mailto:tinole@sina.cn" hidden>tinole@sina.cn</a></div></main>
 <footer>
-<div id="bay" role="group" aria-label="选择游戏世界" hidden><button aria-pressed="true" data-chapter="#pixel" data-href="/pixel/">星落湖畔</button><button aria-pressed="false">环星</button><button aria-pressed="false" data-chapter="#gridworks" data-href="/gridworks/">格点工厂</button></div>
+<div id="bay" role="group" aria-label="选择游戏世界" hidden>
+ <button aria-pressed="true" data-chapter="#pixel" data-href="/pixel/">星落湖畔</button>
+ <button aria-pressed="false" aria-description="未完成">环星</button>
+ <button aria-pressed="false" aria-description="监修中" data-chapter="#gridworks" data-href="/gridworks/">格点工厂</button>
+</div>
 <div class="meter"><span>01</span><i><b></b></i>04</div><div class="arrows"><small>滚动切换</small><button aria-label="上一幕">←</button><button aria-label="下一幕">→</button></div></footer>
 </div></div>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">

@@ -209,5 +209,58 @@ function cargoFrames(T,camera){
   camera.setViewOffset(w,h,view.offsetX+cx-lerp(cx,x,weight)/s,
    view.offsetY+cy-lerp(cy,y,weight)/s,w/s,h/s);
  }
- return {bounds,frameBay};
+ return {bounds,frameBay,project};
+}
+
+// Bake the type once, after the homepage font has loaded. Project the real
+// silhouette, never the signal echoes or the clipped edge of a neighbour.
+function cargoStamps(T,items,worlds,project){
+ const layer=new T.Group(),plane=new T.PlaneGeometry(1,1);
+ const family=getComputedStyle(document.documentElement).fontFamily;
+ const stamps=[];
+ worlds.forEach((button,i)=>{
+  const label=button.getAttribute('aria-description');
+  if(!label)return;
+  const paper=document.createElement('canvas');
+  paper.width=480;paper.height=192;
+  const ink=paper.getContext('2d');
+  ink.fillStyle='#ce202c';ink.fillRect(0,0,480,192);
+  ink.strokeStyle=ink.fillStyle='#fff';ink.lineWidth=4;
+  ink.strokeRect(14,14,452,164);
+  ink.font='400 108px '+family;ink.textAlign='center';
+  const metrics=ink.measureText(label);
+  const baseline=96+(metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent)/2;
+  Array.from(label).forEach((ch,j)=>ink.fillText(ch,240+(j-(label.length-1)/2)*126,baseline));
+  const map=new T.CanvasTexture(paper);
+  map.colorSpace=T.SRGBColorSpace;
+  const stamp=new T.Mesh(plane,new T.MeshBasicMaterial({
+   map,transparent:true,toneMapped:false,depthTest:false,depthWrite:false
+  }));
+  stamp.rotation.z=.19;
+  layer.add(stamp);
+  stamps.push({item:items[i],stamp});
+ });
+ return function drawStamps(renderer,ortho){
+  let visible=false;
+  for(const {item,stamp} of stamps){
+   const opacity=T.MathUtils.smoothstep(item.power.value,.35,.87);
+   stamp.visible=opacity>0;
+   if(!stamp.visible)continue;
+   const {left,right,top,bottom}=project(item.exhibit);
+   const w=right-left,h=bottom-top;
+   if(!(w>0&&h>0)){stamp.visible=false;continue}
+   const zoom=item.magnification;
+   const size=Math.min(.44*w,T.MathUtils.clamp(.30*w/zoom,86,156)*zoom);
+   stamp.position.set(left+.76*w-innerWidth/2,innerHeight/2-top-.16*h,-1);
+   stamp.scale.set(size,.4*size,1);
+   stamp.material.opacity=opacity;
+   visible=true;
+  }
+  if(!visible)return;
+  layer.scale.set(2/innerWidth,2/innerHeight,1);
+  const clear=renderer.autoClear;
+  renderer.autoClear=false;
+  renderer.render(layer,ortho);
+  renderer.autoClear=clear;
+ };
 }

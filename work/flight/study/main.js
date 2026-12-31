@@ -23,7 +23,8 @@ async function start(){
  const normalTex=target(1,1),frame=new T.WebGLRenderTarget(1,1,{depthBuffer:true});
  prepareSurfaces(T,model.subject);
  const gallery=mountWorlds(T,model,utils.mergeGeometries,worlds);
- const {bounds,frameBay}=cargoFrames(T,camera);
+ const {bounds,frameBay,project}=cargoFrames(T,camera);
+ const drawStamps=cargoStamps(T,gallery.items,worlds,project);
  const cargo=cargoEffects(T,gallery,renderer,camera,normalTex.depthTexture),signal=cargoSequence();
  const nozzles=[new T.Vector2(),new T.Vector2()],jets=nozzles.map(()=>new T.Vector2()),point=new T.Vector3();
  const U={basalt:{value:basalt},skyTime:{value:0},storm:{value:storm},spiral:{value:spiral},exhaust:{value:nozzles},jetAxis:{value:jets},geom:{value:normalTex.texture},zbuf:{value:normalTex.depthTexture},px:{value:new T.Vector2()},viewport:{value:new T.Vector2()},t:{value:0},gridSize:{value:4},pointer:{value:new T.Vector2()},moon:{value:moon}};
@@ -75,8 +76,9 @@ async function start(){
   play.hidden=!href;
   if(href)play.href=href;else play.removeAttribute('href');
   contact.hidden=active!==3;
-  $('.tag i').hidden=!bay;
-  $('.tag em').hidden=!bay||!!href;
+  const hint=bay&&!href&&!world.hasAttribute('aria-description');
+  $('.tag i').hidden=!href&&!hint;
+  $('.tag em').hidden=!hint;
   if(bay)$('.tag b').textContent=world.textContent;
  }
  function select(i){
@@ -255,6 +257,8 @@ async function start(){
    L.geom.value=U.writeCoverage.value?frame.texture:normalTex.texture;
    fragments.visible=false;quad.material=lensMat;renderer.setRenderTarget(null);renderer.render(renderScreen,ortho);
   }
+  // Keep the print legible above signal noise, inside the lens and glass capture.
+  if(gallery.deck.visible)drawStamps(renderer,ortho);
   $('#bay').hidden=Math.abs(progress-2)>.21;
   $('.meter b').style.transform=`translateX(${progress*100}%)`;
   placeInk();glass.paint(L.lens.value);root.dataset.frame=progress.toFixed(5);

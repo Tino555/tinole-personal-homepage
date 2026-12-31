@@ -27,6 +27,20 @@ const probe=`
 `;
 const main=`
  window.qa={gallery,L,signal,get hover(){return hover},get ready(){return slide===1},
+  print(i){
+   // Check the real frame before the browser lens splits its channels.
+   draw();
+   const gl=renderer.getContext(),b=bounds(gallery.items[i].exhibit);
+   const sx=gl.drawingBufferWidth/innerWidth,sy=gl.drawingBufferHeight/innerHeight;
+   const w=Math.floor(b.width*sx/2),h=Math.floor(b.height*sy/2);
+   const pixels=new Uint8Array(w*h*4);
+   gl.readPixels(Math.floor(b.x*sx),Math.floor((innerHeight-b.y)*sy),w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+   let red=0;
+   for(let k=0;k<pixels.length;k+=4){
+    if(Math.abs(pixels[k]-206)<3&&Math.abs(pixels[k+1]-32)<3&&Math.abs(pixels[k+2]-44)<3)red++;
+   }
+   return red/(sx*sy);
+  },
   edge(i){
    // A point inside the lens halo but outside both the mesh and its socket.
    const item=gallery.items[i],box=bounds(item.exhibit);
@@ -156,6 +170,11 @@ async function test(page,mobile){
    if(mobile)await btn.tap();else await btn.click();
    await page.waitForFunction(i=>qa.ready&&document.querySelectorAll('#bay button')[i].getAttribute('aria-pressed')==='true',i);
   }
+  const btn=page.locator('#bay button').nth(i);
+  assert.equal(await btn.getAttribute('aria-description'),[null,'未完成','监修中'][i]);
+  const ink=await page.evaluate(i=>qa.print(i),i);
+  assert(i?ink>600:ink<20,'unexpected stamp area at rest: '+ink);
+  await shot('rest-'+i);
   const edge=await page.evaluate(i=>qa.edge(i),i);assert(edge,'no halo on world '+i);
   await hit(edge);
   await page.waitForFunction(i=>lensQA.locked===qa.gallery.items[i].exhibit,i,{timeout:2500});
@@ -195,6 +214,8 @@ async function test(page,mobile){
   assert(Math.abs(margins[2]-margins[3])<25,'unbalanced vertical framing');
   assert(lock.above>=0&&lock.below>=0&&lock.textGap>=0,'world must leave room for navigation and text');
   await shot('world-'+i);
+  const enlarged=await page.evaluate(i=>qa.print(i),i);
+  assert(i?enlarged>ink*1.15:enlarged<20,'stamp must follow model zoom: '+[ink,enlarged]);
   const counts=await page.evaluate(i=>qa.rims(i),i);
   console.log('lit rim pixels',i,counts);
   assert(counts.every(n=>n>100));
