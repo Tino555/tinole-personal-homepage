@@ -233,7 +233,8 @@ async function start(){
   updateCamera();
   const portrait=innerWidth/innerHeight<.96;
   const fragments=belt(progress,mx,-my,portrait);
-  gallery.pose(progress,levels,portrait,reduce.matches?0:clock,hoverLevels);
+  const bayTime=reduce.matches?0:clock;
+  gallery.pose(progress,levels,portrait,bayTime,hoverLevels);
   if(Math.abs(progress-2)<.2)frameBay(gallery.items,levels,progress,portrait);
   const station=gallery.items[selected];
   const isolate=readyForSignal()&&signal.mode!==0;
@@ -258,7 +259,7 @@ async function start(){
    fragments.visible=false;quad.material=lensMat;renderer.setRenderTarget(null);renderer.render(renderScreen,ortho);
   }
   // Keep the print legible above signal noise, inside the lens and glass capture.
-  if(gallery.deck.visible)drawStamps(renderer,ortho);
+  if(gallery.deck.visible)drawStamps(renderer,ortho,bayTime);
   $('#bay').hidden=Math.abs(progress-2)>.21;
   $('.meter b').style.transform=`translateX(${progress*100}%)`;
   placeInk();glass.paint(L.lens.value);root.dataset.frame=progress.toFixed(5);

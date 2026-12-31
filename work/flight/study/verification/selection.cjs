@@ -27,19 +27,26 @@ const probe=`
 `;
 const main=`
  window.qa={gallery,L,signal,get hover(){return hover},get ready(){return slide===1},
-  print(i){
+  print(i,time){
    // Check the real frame before the browser lens splits its channels.
+   const saved=clock;
+   if(time!==undefined)clock=time;
    draw();
+   clock=saved;
    const gl=renderer.getContext(),b=bounds(gallery.items[i].exhibit);
    const sx=gl.drawingBufferWidth/innerWidth,sy=gl.drawingBufferHeight/innerHeight;
-   const w=Math.floor(b.width*sx/2),h=Math.floor(b.height*sy/2);
+   const w=Math.floor(b.width*sx*1.1),h=Math.floor(b.height*sy);
    const pixels=new Uint8Array(w*h*4);
-   gl.readPixels(Math.floor(b.x*sx),Math.floor((innerHeight-b.y)*sy),w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
-   let red=0;
+   gl.readPixels(Math.round(b.x*sx-w/2),Math.round((innerHeight-b.y)*sy-h/2),w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+   let red=0,left=w,right=0,top=h,bottom=0;
    for(let k=0;k<pixels.length;k+=4){
-    if(Math.abs(pixels[k]-206)<3&&Math.abs(pixels[k+1]-32)<3&&Math.abs(pixels[k+2]-44)<3)red++;
+    if(Math.abs(pixels[k]-206)<3&&Math.abs(pixels[k+1]-32)<3&&Math.abs(pixels[k+2]-44)<3){
+     const x=k/4%w,y=Math.floor(k/4/w);
+     red++;left=Math.min(left,x);right=Math.max(right,x+1);
+     top=Math.min(top,y);bottom=Math.max(bottom,y+1);
+    }
    }
-   return red/(sx*sy);
+   return {area:red/(sx*sy),span:(right-left)/(b.width*sx),dx:(left+right-w)/(2*sx),dy:(top+bottom-h)/(2*sy),height:b.height};
   },
   edge(i){
    // A point inside the lens halo but outside both the mesh and its socket.
@@ -173,7 +180,19 @@ async function test(page,mobile){
   const btn=page.locator('#bay button').nth(i);
   assert.equal(await btn.getAttribute('aria-description'),[null,'未完成','监修中'][i]);
   const ink=await page.evaluate(i=>qa.print(i),i);
-  assert(i?ink>600:ink<20,'unexpected stamp area at rest: '+ink);
+  const checkPrint=mark=>{
+   if(!i)return assert(mark.area<20,'unexpected stamp on Star Lake');
+   assert(Math.abs(mark.span-1)<.02,'stamp must span the model: '+JSON.stringify(mark));
+   assert(Math.abs(mark.dx)<1&&Math.abs(mark.dy)<Math.min(mark.height*.015,8)+1,'stamp off centre: '+JSON.stringify(mark));
+  };
+  checkPrint(ink);
+  if(i){
+   const cycle=await page.evaluate(i=>[0,1,2,3,4].map(t=>qa.print(i,t)),i);
+   cycle.forEach(checkPrint);
+   const [start,high,mid,low,end]=cycle.map(m=>m.dy);
+   assert([start,mid,end].every(y=>Math.abs(y)<1)&&high>1&&low< -1,'expected a gentle bob: '+[start,high,mid,low,end]);
+   console.log('stamp offsets',i,[start,high,mid,low,end]);
+  }
   await shot('rest-'+i);
   const edge=await page.evaluate(i=>qa.edge(i),i);assert(edge,'no halo on world '+i);
   await hit(edge);
@@ -215,7 +234,11 @@ async function test(page,mobile){
   assert(lock.above>=0&&lock.below>=0&&lock.textGap>=0,'world must leave room for navigation and text');
   await shot('world-'+i);
   const enlarged=await page.evaluate(i=>qa.print(i),i);
-  assert(i?enlarged>ink*1.15:enlarged<20,'stamp must follow model zoom: '+[ink,enlarged]);
+  checkPrint(enlarged);
+  if(i){
+   console.log('stamp',i,ink,enlarged);
+   assert(enlarged.area>ink.area*1.15,'stamp must follow model zoom');
+  }
   const counts=await page.evaluate(i=>qa.rims(i),i);
   console.log('lit rim pixels',i,counts);
   assert(counts.every(n=>n>100));

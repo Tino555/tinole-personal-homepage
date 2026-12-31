@@ -217,30 +217,33 @@ function cargoFrames(T,camera){
 function cargoStamps(T,items,worlds,project){
  const layer=new T.Group(),plane=new T.PlaneGeometry(1,1);
  const family=getComputedStyle(document.documentElement).fontFamily;
+ // Fit the rotated rectangle's full horizontal span to the model.
+ const angle=.19,ratio=.25,span=Math.cos(angle)+ratio*Math.sin(angle);
  const stamps=[];
  worlds.forEach((button,i)=>{
   const label=button.getAttribute('aria-description');
   if(!label)return;
   const paper=document.createElement('canvas');
-  paper.width=480;paper.height=192;
+  paper.width=1024;paper.height=paper.width*ratio;
   const ink=paper.getContext('2d');
-  ink.fillStyle='#ce202c';ink.fillRect(0,0,480,192);
-  ink.strokeStyle=ink.fillStyle='#fff';ink.lineWidth=4;
-  ink.strokeRect(14,14,452,164);
-  ink.font='400 108px '+family;ink.textAlign='center';
+  ink.fillStyle='#ce202c';ink.fillRect(0,0,paper.width,paper.height);
+  ink.strokeStyle=ink.fillStyle='#fff';ink.lineWidth=5;
+  ink.strokeRect(16,16,paper.width-32,paper.height-32);
+  ink.font='400 160px '+family;ink.textAlign='center';
   const metrics=ink.measureText(label);
-  const baseline=96+(metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent)/2;
-  Array.from(label).forEach((ch,j)=>ink.fillText(ch,240+(j-(label.length-1)/2)*126,baseline));
+  const baseline=(paper.height+metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent)/2;
+  Array.from(label).forEach((ch,j)=>ink.fillText(ch,paper.width/2+(j-(label.length-1)/2)*236,baseline));
   const map=new T.CanvasTexture(paper);
   map.colorSpace=T.SRGBColorSpace;
   const stamp=new T.Mesh(plane,new T.MeshBasicMaterial({
    map,transparent:true,toneMapped:false,depthTest:false,depthWrite:false
   }));
-  stamp.rotation.z=.19;
+  stamp.rotation.z=angle;
   layer.add(stamp);
   stamps.push({item:items[i],stamp});
  });
- return function drawStamps(renderer,ortho){
+ return function drawStamps(renderer,ortho,time){
+  const bob=Math.sin(time*Math.PI/2);
   let visible=false;
   for(const {item,stamp} of stamps){
    const opacity=T.MathUtils.smoothstep(item.power.value,.35,.87);
@@ -249,10 +252,10 @@ function cargoStamps(T,items,worlds,project){
    const {left,right,top,bottom}=project(item.exhibit);
    const w=right-left,h=bottom-top;
    if(!(w>0&&h>0)){stamp.visible=false;continue}
-   const zoom=item.magnification;
-   const size=Math.min(.44*w,T.MathUtils.clamp(.30*w/zoom,86,156)*zoom);
-   stamp.position.set(left+.76*w-innerWidth/2,innerHeight/2-top-.16*h,-1);
-   stamp.scale.set(size,.4*size,1);
+   const size=w/span;
+   const lift=Math.min(h*.014,8)*bob;
+   stamp.position.set((left+right-innerWidth)/2,(innerHeight-top-bottom)/2+lift,-1);
+   stamp.scale.set(size,ratio*size,1);
    stamp.material.opacity=opacity;
    visible=true;
   }
