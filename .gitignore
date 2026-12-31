@@ -2,17 +2,9 @@
 # active sources and reviewed assets under work/ and outputs/ are public.
 /prototypes/
 /outputs/*
-!/outputs/tinole.site/
+!/outputs/tinole.site
 !/outputs/tinole-home/
-/outputs/tinole.site/*
-!/outputs/tinole.site/index.html
-!/outputs/tinole.site/style.css
-!/outputs/tinole.site/*.js
-!/outputs/tinole.site/assets/
-/outputs/tinole.site/assets/*
-!/outputs/tinole.site/assets/*.svg
-!/outputs/tinole.site/assets/*.png
-# build.py generates arrival.css from the same artwork as the portal.
+# outputs/tinole.site is the separately versioned Star Lake submodule.
 /outputs/tinole-home/**
 !/outputs/tinole-home/**/
 !/outputs/tinole-home/flight/render.js
@@ -45,6 +37,10 @@
 !/work/flight/study/*.js
 !/work/flight/study/outline.html
 !/work/flight/study/build.py
+!/work/flight/study/typeface.py
+!/work/flight/study/orbit-song.woff2
+!/work/flight/study/orbit-song.glyphs
+!/work/flight/study/song.LICENSE
 !/work/flight/study/portal-art.py
 !/work/flight/study/spiral.py
 !/work/flight/study/clouds.py
@@ -52,13 +48,35 @@
 !/work/flight/study/*.webp
 !/work/flight/study/*.bin
 !/work/flight/study/dithering.LICENSE
+!/work/flight/study/crosshair.LICENSE
+!/work/flight/study/atlas.css
 !/work/flight/study/ink.glsl
 !/work/flight/study/sky.glsl
 !/work/flight/study/lens.glsl
+!/work/flight/study/selection.glsl
+!/work/flight/study/signals/
+/work/flight/study/signals/*
+!/work/flight/study/signals/*.html
+!/work/flight/study/signals/*.js
+!/work/flight/study/signals/build.py
+!/work/flight/study/signals/check.cjs
+!/work/flight/study/signals/verify.cjs
 !/work/flight/study/dots.glsl
 !/work/flight/study/departure.glsl
 !/work/flight/study/verification/
 /work/flight/study/verification/*
+!/work/flight/study/verification/atlas.cjs
+!/work/flight/study/verification/typeface.cjs
+!/work/flight/study/verification/selection.cjs
+!/work/flight/study/verification/entry-mark.cjs
+!/work/flight/study/verification/entry-ready.cjs
+!/work/flight/study/verification/gridworks.cjs
+!/work/flight/study/verification/socket.cjs
+!/work/flight/study/verification/pixel.cjs
+!/work/flight/study/pixel-legacy.html
+!/work/flight/study/verification/gridworks-render.cjs
+!/work/flight/study/verification/gridworks-export.mjs
+!/work/flight/study/preview.py
 !/work/flight/study/verification/starlake/
 /work/flight/study/verification/starlake/*
 !/work/flight/study/verification/starlake/export.cjs

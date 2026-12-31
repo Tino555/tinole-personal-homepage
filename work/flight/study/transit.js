@@ -9,7 +9,7 @@ function flightType(T,uniforms){
  Object.assign(uniforms,{lettering:{value:texture},letterBox:{value:box},letterAlpha:{value:0}});
  let rect,dirty=true;
  // Only on chapter or viewport change. Measure actual DOM baselines incl.
- // fallback CJK fonts, the Latin word and the collapsed line break on phones.
+ // the Chinese text, the Latin word and the collapsed line break on phones.
  function prepare(){
   main.style.translate='none';
   const bounds=title.getBoundingClientRect(),pad=8;

@@ -23,13 +23,18 @@ function flightPrint(canvas){
   else text(node.data.trim(),style,rect.x,rect.y+rect.height*.5);
  }
  g.globalAlpha=1;
- for(const el of document.querySelectorAll('#game,.tag a,.meta,nav [aria-current],#bay button,#sources summary')){
+ for(const el of document.querySelectorAll('#open-atlas,.tag a,.meta,nav [aria-current],#bay button')){
   const b=el.getBoundingClientRect();if(!b.width)continue;
-  const after=el.matches('a'),style=getComputedStyle(el,after?'::after':'::before');
+  const after=el.matches('a,#open-atlas'),style=getComputedStyle(el,after?'::after':'::before');
   const y=b.y+b.height/2;
   if(el.matches('.meta')){g.fillStyle=accent;g.fillRect(b.x,y-1,parseFloat(style.width),2)}
   else if(el.matches('nav button')){
    g.fillStyle=accent;g.beginPath();g.arc(b.x+parseFloat(style.left)+3,b.y+parseFloat(style.top)+3,3,0,Math.PI*2);g.fill();
+  }else if(el.id==='open-atlas'&&style.display!=='none'){
+   // The four-point icon is a shape, including in the frozen glass plate.
+   const w=parseFloat(style.width);
+   g.save();g.translate(b.right-w,y-w/2);g.scale(w/100,w/100);
+   g.fillStyle=accent;g.fill(new Path2D('M50 0L63 37 100 50 63 63 50 100 37 63 0 50 37 37Z'));g.restore();
   }else if(style.content!=='none'&&style.display!=='none'){
    const label=style.content.slice(1,-1);text(label,style,after?b.right-parseFloat(style.fontSize):b.x,y);
   }
@@ -131,9 +136,9 @@ function fractureGeometry(T,w,h,x,y,seed){
 
 // One draw for all the fragments. Local spin, release velocity and gravity
 // are evaluated at absolute times, independent of refresh rate.
-function glassSheet(T,plate,impact,extent){
+function glassSheet(T){
  return new T.ShaderMaterial({
-  uniforms:{resolution:{value:new T.Vector2(plate.image.width,plate.image.height)},plate:{value:plate},impact:{value:impact},extent:{value:extent},cracks:{value:0},blast:{value:0}},
+  uniforms:{resolution:{value:new T.Vector2()},plate:{value:null},impact:{value:new T.Vector3()},extent:{value:new T.Vector2()},cracks:{value:0},blast:{value:0}},
   side:T.DoubleSide,toneMapped:false,
   vertexShader:`
    attribute vec4 pivot, push, turn, rim, hinge;
@@ -232,12 +237,15 @@ function glassSheet(T,plate,impact,extent){
 
 // The two transitions share the same glass physics and shaders.
 // Only the printed surface and the view underneath change at each entry.
-function breakGlass(T,renderer,image,x,y,seed,complete){
+function breakGlass(T,renderer,image,x,y,seed,complete,material=glassSheet(T),onReveal){
  const w=innerWidth,h=innerHeight;
  const texture=new T.CanvasTexture(image);
  texture.generateMipmaps=false;texture.minFilter=T.LinearFilter;
  const geometry=fractureGeometry(T,w,h,x,y,seed);
- const material=glassSheet(T,texture,new T.Vector3(x,y,geometry.userData.far),new T.Vector2(w,h));
+ material.uniforms.plate.value=texture;
+ material.uniforms.resolution.value.set(image.width,image.height);
+ material.uniforms.impact.value.set(x,y,geometry.userData.far);
+ material.uniforms.extent.value.set(w,h);
  const stage=new T.Scene(),view=new T.Camera();
  const mesh=new T.Mesh(geometry,material);mesh.frustumCulled=false;stage.add(mesh);
  let raf,fullAt,disposed=false;
@@ -255,6 +263,8 @@ function breakGlass(T,renderer,image,x,y,seed,complete){
   const blast=fullAt===undefined?0:Math.max(0,now-fullAt-100)*.001;
   if(blast>=1.24||reduce.matches){finish();return}
   material.uniforms.cracks.value=cracks;material.uniforms.blast.value=blast;
+  // The centre is clear while a few large shards still cross the edges.
+  if(onReveal&&blast>=.26){onReveal();onReveal=null}
   renderer.render(stage,view);raf=requestAnimationFrame(tick);
  }
  renderer.setRenderTarget(null);renderer.render(stage,view);
@@ -262,72 +272,130 @@ function breakGlass(T,renderer,image,x,y,seed,complete){
  return {dispose,stats:geometry.userData};
 }
 
+// A submitted WebGL draw may still be queued on the GPU. Poll without
+// blocking the main thread, so progress and the signature stay animated.
+async function frameReady(renderer){
+ const gl=renderer.getContext(),sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+ // Some drivers cannot provide a fence. Only on that path, synchronise
+ // by reading one pixel instead of rejecting an otherwise working scene.
+ function fallback(){
+  if(gl.isContextLost())throw Error('First frame unavailable');
+  gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
+ }
+ if(!sync)return fallback();
+ gl.flush();
+ const started=performance.now();
+ try{
+  for(;;){
+   await new Promise(requestAnimationFrame);
+   const status=gl.clientWaitSync(sync,0,0);
+   if(status===gl.WAIT_FAILED||gl.isContextLost()||performance.now()-started>4000)return fallback();
+   if(status!==gl.TIMEOUT_EXPIRED)return;
+  }
+ }finally{gl.deleteSync(sync)}
+}
+
 // Render the probe and then its shards on one short-lived transparent surface.
 // The flight beneath keeps its original renderer, input smoothing and sky clock.
 async function startOrbit(T,renderer,draw,wake,beginLook){
- const panel=$('#loading'),scene=$('#scene'),button=$('#enter-orbit');
- let layer,probe,sheet,keyboard=false;
+ const panel=$('#loading'),scene=$('#scene'),button=$('#enter-orbit'),mark=$('#entry-art');
+ let layer,probe,sheet,glass,keyboard=false;
  function release(){
   probe?.stop();probe=null;
   sheet?.dispose();sheet=null;
+  glass?.dispose();glass=null;
   if(layer){layer.domElement.remove();layer.dispose();layer.forceContextLoss();layer=null}
  }
- function finish(){
+ function activate(){
   if(panel.hidden)return;
+  mark.removeEventListener('click',enter);
+  button.removeEventListener('click',enter);
   window.removeEventListener('keydown',onKey);
+  panel.hidden=true;stopEntryEffects();orbitChart.dispose();
+  scene.inert=false;
+  if(keyboard)$('#brand').focus({preventScroll:true});
+  wake();
+ }
+ function finish(){
   window.removeEventListener('pagehide',onPageHide);
   release();
-  scene.classList.remove('opening');scene.inert=false;
-  panel.hidden=true;orbitChart.dispose();
-  draw();wake();
-  if(keyboard)$('#brand').focus({preventScroll:true});
+  scene.classList.remove('opening');
+  if(!panel.hidden){draw();activate()}
  }
  function enter(event){
   if(panel.hidden||panel.hasAttribute('data-opening'))return;
   keyboard=!event.detail;
   if(reduce.matches||!layer){finish();return}
-  const b=layer.domElement.getBoundingClientRect();
+  const b=(event.currentTarget===mark?mark:layer.domElement).getBoundingClientRect();
   const x=keyboard?Math.min(innerWidth,Math.max(0,b.x+b.width/2)):event.clientX;
   const y=keyboard?b.y+b.height/2:event.clientY;
   try{
-   const plate=probe.print();probe.stop();probe=null;
+   const plate=probe.print();stopEntryEffects();probe.stop();probe=null;
    const overlay=layer.domElement;
    overlay.id='entry-fragments';document.body.append(overlay);
    layer.setSize(renderer.domElement.width,renderer.domElement.height,false);
-   sheet=breakGlass(T,layer,plate,x,y,Math.random()*4294967296,finish);
+   sheet=breakGlass(T,layer,plate,x,y,Math.random()*4294967296,finish,glass,activate);
+   glass=null; // The running sheet now owns this material.
    panel.dataset.opening='';scene.classList.add('opening');
    beginLook(event);
   }catch(error){console.warn('Entry transition unavailable',error);finish()}
  }
  function onKey(event){
-  if(event.key==='Enter'&&!event.repeat&&!button.hidden&&document.activeElement===document.body)button.click();
+  if(event.key==='Enter'&&!event.repeat&&!mark.disabled&&document.activeElement===document.body){
+   // With reduced motion, focus moves to the home button in this same keydown.
+   event.preventDefault();
+   (button.hidden?mark:button).click();
+  }
  }
  function onPageHide(){if(sheet)finish()}
  if(performance.getEntriesByType('navigation')[0]?.type==='back_forward'&&history.state?.fromOrbit){finish();return}
- try{
+ async function prepareEntry(){
   const geometry=await voyagerMesh(T);
-  layer=new T.WebGLRenderer({alpha:true,antialias:true});
+  // The lens also samples the probe between its slower idle frames.
+  layer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
   probe=voyagerFlight(T,geometry,layer,button);
- }catch(error){
-  // Even under WebGL context pressure, keep a manual, keyboard-accessible entrance.
-  console.warn('Probe unavailable',error);release();
-  panel.dataset.fallback='';button.setAttribute('aria-label','点击标志，进入主页');
+  if(!reduce.matches){
+   // Keep the linked program on the same context. The crack geometry and
+   // texture still depend on the actual click and that instant's artwork.
+   glass=glassSheet(T);
+   const mesh=new T.Mesh(new T.BufferGeometry(),glass);
+   await Promise.all([layer.compileAsync(mesh,new T.Camera()),frameReady(layer)]);
+  }else await frameReady(layer);
+  orbitGlass.followProbe(probe);
  }
- button.addEventListener('click',enter,{once:true});
+ meter.value=95;
+ const entry=prepareEntry().catch(error=>{
+  // The signature remains available even without a probe renderer.
+  console.warn('Probe unavailable',error);release();
+ });
+ try{
+  const canvas=renderer.domElement;
+  let w,h;
+  do{
+   w=canvas.width;h=canvas.height;
+   await frameReady(renderer);
+  }while(w!==canvas.width||h!==canvas.height);
+  meter.value=98;
+  await entry;
+ }catch(error){await entry;release();throw error}
+ mark.addEventListener('click',enter);
+ button.addEventListener('click',enter);
  window.addEventListener('keydown',onKey);window.addEventListener('pagehide',onPageHide);
+ probe?.play();
+ mark.disabled=false;
+ panel.dataset.ready='';$('#launch-pad').setAttribute('aria-hidden','true');
  meter.value=100;
- requestAnimationFrame(()=>requestAnimationFrame(()=>{
-  panel.dataset.ready='';$('#launch-pad').setAttribute('aria-hidden','true');
-  if(probe)probe.play();else button.hidden=false;
- }));
 }
 
-function lakePortal(T,renderer,expose,resume){
+function worldPortal(T,renderer,expose,resume){
  const scene=$('#scene'),style=document.createElement('style');
  style.textContent=arrivalCSS;document.head.append(style);
  const lake=document.createElement('div');lake.className='lake-arrival';
  lake.style.visibility='hidden';lake.setAttribute('aria-hidden','true');
+ const mill=document.createElement('div');mill.className='mill-arrival';
+ mill.style.visibility='hidden';mill.setAttribute('aria-hidden','true');
  document.body.insertBefore(lake,scene);
+ document.body.insertBefore(mill,scene);
  let overlay=null,sheet,timeout;
  function reset(){
   clearTimeout(timeout);
@@ -337,7 +405,7 @@ function lakePortal(T,renderer,expose,resume){
   sheet?.dispose();sheet=null;
   resume();
  }
- function launch(x,y,href,seed=Math.random()*4294967296){
+ function launch(x,y,href,seed=Math.random()*4294967296,chapter){
   if(overlay)return;
   function leave(){
    // Navigation can be cancelled. Never keep an unresponsive page behind it.
@@ -346,8 +414,11 @@ function lakePortal(T,renderer,expose,resume){
   try{
    expose();
    const image=flightPrint(renderer.domElement);
-   overlay=lake;overlay.id='portal';overlay.style.visibility='visible';overlay.removeAttribute('aria-hidden');
-   overlay.setAttribute('role','status');overlay.innerHTML='<i aria-hidden="true"></i><span>正在前往湖畔</span>';
+   overlay=chapter==='#gridworks'?mill:lake;overlay.id='portal';overlay.style.visibility='visible';overlay.removeAttribute('aria-hidden');
+   overlay.setAttribute('role','status');
+   overlay.innerHTML=overlay===mill?
+    gridworksMark+'<b>GRIDWORKS</b><span>正在进入格点工厂</span>':
+    '<i aria-hidden="true"></i><span>正在前往湖畔</span>';
    scene.classList.add('fractured');
    sheet=breakGlass(T,renderer,image,x,y,seed,leave);
    return sheet.stats;

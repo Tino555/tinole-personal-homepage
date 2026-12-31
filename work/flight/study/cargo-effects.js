@@ -35,6 +35,7 @@ function cargoEffects(T,gallery,renderer,camera,depth,studyWave){
  // Only the standalone comparison tool supplies a deformation shader.
  const flat='varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
  const demo=pass(effects,fx,studyWave?.vertexShader??flat,studyWave?100:1);
+ fx.emphasis=uni(0);
  if(studyWave){fx.wave=studyWave.strength;demo.material.defines.STUDY_WAVE=1}
  const trail=new T.Group();
  const layers=gallery.items.map(item=>item.exhibit);
@@ -127,7 +128,7 @@ function cargoEffects(T,gallery,renderer,camera,depth,studyWave){
    renderer.setRenderTarget(other);renderer.render(trail,camera);
   }
  }
- const projected=new T.Vector3();
+ const projected=new T.Vector3(),splicePose=new T.Matrix4(),spliceScale=new T.Vector3();
  function project(slot,matrix,station,target){
   const copy=copies[slot];
   copy.matrix.multiplyMatrices(station.group.matrixWorld,matrix);
@@ -144,14 +145,20 @@ function cargoEffects(T,gallery,renderer,camera,depth,studyWave){
   live.setSize(rw,rh);other.setSize(rw,rh);
   fx.viewport.value.set(w,h);fx.dimensions.value.set(rw,rh);
   fx.mode.value=mode;fx.clock.value=clock;fx.phase.value=elapsed;
+  fx.emphasis.value=station.emphasis;
   fx.power.value=power;fx.room.value=room;fx.wakeVisible.value=false;
-  source.set(0,0,world===1?46:25).applyMatrix4(exhibit.matrix);
+  source.set(0,0,station.pivotZ).applyMatrix4(exhibit.matrix);
   projected.copy(source).applyMatrix4(station.group.matrixWorld).project(camera);
   fx.center.value.set(.5+.5*projected.x,.5+.5*projected.y);
   if(mode===1&&power>0)drawTrail(world,station,elapsed,variant);
   if(mode===4&&power>0){
    const alternate=3-world;
-   project(alternate,poses[+portrait][alternate],station,other);
+   // The sliced-in alternate must match the hover scale of the live model.
+   splicePose.copy(poses[+portrait][alternate]);
+   const zoom=station.magnification;
+   splicePose.scale(spliceScale.setScalar(zoom));
+   splicePose.setPosition(projected.set(0,0,gallery.items[alternate].pivotZ*(1-zoom)).applyMatrix4(poses[+portrait][alternate]));
+   project(alternate,splicePose,station,other);
   }
   project(world,exhibit.matrix,station,live);
   renderer.setRenderTarget(destination);

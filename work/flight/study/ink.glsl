@@ -95,14 +95,14 @@ vec3 dither(){
   float value=g.a<.04?dot(g.rgb,vec3(.21,.72,.07)):exposure(uv,g);
   return vec3(printedTone(value,cell));
 }
-// Warm display lights in the open bay. Reserved alpha 7/255 stores the
+// Warm display lights in the open bay. Reserved alpha IDs store the
 // display colour of a physical maquette, still tested against ship depth.
 vec3 gallery(){
  vec4 g=texture2D(geom,v);
  vec3 night=vec3(.025,.027,.052);
  if(g.a<.008)return sky(night,2.);
- // Integer IDs in the shared nearest-filtered geometry buffer: 4,5 are
- // unfinished, 7 is the lake, 9 is a socket. Keep every other surface clean.
+ // Integer IDs in the shared nearest-filtered geometry buffer: 4 is the
+ // ring, 5 the mill, 7 the lake, 9 a socket. Keep every other surface clean.
  if(g.a<.04)return g.rgb;
  vec3 n=g.rgb*2.-1.;
  float lit=sat(dot(n,normalize(vec3(-.55,.46,.64))));
@@ -215,8 +215,14 @@ void main() {
       col=mix(col,mix(dotColor,ink,glyph.g),glyph.a*letterAlpha);
     }
   }
-  // Offscreen only. Normal blending adds the isolated exhibit's own alpha.
-  gl_FragColor=vec4(col,writeCoverage?step(.008,texture2D(geom,v).a):1.);
+  float selection=0.;
+  if(any(greaterThan(worldLight,vec3(0.)))&&selectionMask(texture2D(geom,v).a)==0.){
+    vec2 radius=clamp(min(viewport.x,viewport.y)*.0024,1.4,2.2)/viewport;
+    selection=selectionEdge(geom,v,radius);
+    col=mix(col,selectionInk,selection);
+  }
+  // Treat the outside of the rim as part of the moving surface.
+  gl_FragColor=vec4(col,writeCoverage?max(selection,step(.008,texture2D(geom,v).a)):1.);
   #else
   gl_FragColor=vec4(col,1.);
   #endif

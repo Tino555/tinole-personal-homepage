@@ -1,7 +1,9 @@
 // Original display maquettes. Each exhibit occupies a 165-unit socket and
 // is built in deck coordinates, so a future replacement keeps its own pivot.
-function mountWorlds(T,model,mergeGeometries){
- const colors=['#ffe7ab','#fb8c31','#90eddb','#247377','#40798b','#2c2224','#ee5441','#fff6c6'];
+const exhibitZoom=1.20;
+function mountWorlds(T,model,mergeGeometries,worlds){
+ const accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+ const colors=['#ffe7ab',accent,'#90eddb','#247377','#40798b','#2c2224','#ee5441','#fff6c6'];
  const deck=new T.Group();model.subject.add(deck);
  const make=(slot,x,build)=>{
   const group=new T.Group(),parts=[];
@@ -43,14 +45,15 @@ function mountWorlds(T,model,mergeGeometries){
    return mesh;
   }
   const socket=batch(9);
-  const unfinished=slot!==0;
-  const custom=build({T,power,piece,box,cylinder,ring});
+  const unfinished=worlds?!worlds[slot].dataset.href:slot===1;
+  const custom=build({T,power,slot,piece,box,cylinder,ring});
   // Put the pivot on the underside. Stowed miniatures sit flat, with no
   // slanted base cutting through the mount. Each signal has a distinct ID.
-  for(const part of parts)part.translate(0,0,22).rotateZ(slot===2?.48:0);
+  for(const part of parts)part.translate(0,0,22);
   const exhibit=custom?.exhibit??batch(slot+3);
   group.add(socket,exhibit);group.position.x=x;deck.add(group);
-  return {group,exhibit,socket,power,unfinished,animate:custom?.animate,center:new T.Vector3(x,0,0)};
+  return {group,exhibit,socket,power,unfinished,animate:custom?.animate,center:new T.Vector3(x,0,0),
+   pivotZ:custom?.pivotZ??(slot===0?47:46),magnification:1,emphasis:0};
  };
  const items=[
  make(0,-184,starLake),
@@ -62,32 +65,17 @@ function mountWorlds(T,model,mergeGeometries){
    for(const [r,width,c] of [[50,1,0],[54,2,2],[60,3.4,0],[65,1,1],[69,1,2]])ring(c,24,r,width,rot);
    for(const [x,y,r] of [[-45,42,10],[49,-32,7]])piece(new T.IcosahedronGeometry(r,1),2,x,y,30);
  }),
- make(2,236,({box,piece,cylinder})=>{
-   cylinder(3,-16,53,59,15,8);
-   for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
-    if(i*i+j*j>6)continue;
-    const h=15+((i*27+j*17+113)%33)+(i===0&&j===0?39:0);
-    box((i+j)%2===0?4:5,18*i,18*j,h*.5-7,13,13,h);
-    box(i===0?1:2,18*i,18*j,h-6,13,13,2);
-    for(let k=2;k<h-6;k+=7){
-      box(0,18*i,18*j-6.7,k-4,7,.6,1.5);
-      box(2,18*i-6.7,18*j,k-4,.6,8,1.5);
-    }
-    box(5,18*i,18*j,h-4,8,8,2);
-    box(1,18*i+2,18*j,h-2,2,4,1.8);
-   }
-   box(0,0,0,83,2,2,24);piece(new T.SphereGeometry(3),6,0,0,95);
- })];
+ make(2,236,gridworks)];
  const rad=T.MathUtils.degToRad;
  const tilt=new T.Quaternion(),axis=new T.Vector3(1,0,0),normal=new T.Vector3();
- function pose(t,selection,portrait,clock=0){
+ function pose(t,selection,portrait,clock=0,hoverLevels){
   const smooth=(lo,hi,v)=>T.MathUtils.smoothstep(v,lo,hi);
   // Reveal the cradles first, then unfold the exhibits once the doors clear.
   const rise=smooth(1.39,1.62,t)*(1-smooth(2.28,2.49,t));
   const release=smooth(1.64,1.98,t)*(1-smooth(2.02,2.30,t));
   deck.visible=rise>0;
   for(let i=0;i<items.length;i++){
-   const {group,exhibit,power,center}=items[i];
+   const {group,exhibit,power,center,pivotZ}=items[i];
    const level=selection[i]*release;
    const drift=items[i].unfinished?0:Math.sin(clock*1.12)*level;
    group.position.z=-86*(1-rise);
@@ -114,6 +102,13 @@ function mountWorlds(T,model,mergeGeometries){
     if(portrait)exhibit.scale.multiplyScalar(1+.17*open);
     exhibit.position.addScaledVector(normal.set(0,0,1).applyQuaternion(exhibit.quaternion),-22*open*exhibit.scale.x);
    }
+   if(i===2){
+    // The crane and rolling mill read from a three-quarter view. Turn
+    // the whole island around its centre as it clears the cradle.
+    const open=smooth(.04,1,level);
+    exhibit.rotateX(-.21*open).rotateZ(-.575);
+    exhibit.position.addScaledVector(normal.set(0,0,1).applyQuaternion(exhibit.quaternion),-17*open*exhibit.scale.x);
+   }
    if(deck.visible)items[i].animate?.(clock);
    // Leave enough space for the five echoes while the model is in focus.
    if(items[i].unfinished){
@@ -122,10 +117,97 @@ function mountWorlds(T,model,mergeGeometries){
     exhibit.position.y-=(portrait?5:22)*extension;
     exhibit.position.z+=(portrait?25:43)*extension;
    }
+   // Enlarge about the floating model's centre, not its underside. Keep
+   // the socket fixed and let ray picking use the same enlarged geometry.
+   items[i].emphasis=(hoverLevels?.[i]??0)*release;
+   const zoom=items[i].magnification=1+(exhibitZoom-1)*items[i].emphasis;
+   if(zoom!==1){
+    normal.set(0,0,pivotZ*exhibit.scale.z).applyQuaternion(exhibit.quaternion);
+    exhibit.position.addScaledVector(normal,1-zoom);
+    exhibit.scale.multiplyScalar(zoom);
+   }
    exhibit.updateMatrix();
-   center.set(0,0,i===1?46:i===0?47:25).applyMatrix4(exhibit.matrix).add(group.position);
+   center.set(0,0,pivotZ).applyMatrix4(exhibit.matrix).add(group.position);
    power.value=level;
   }
  }
  return {items,pose,deck};
+}
+
+// Keep a sparse set of silhouette vertices per mesh. Project these through
+// the current flight camera, without including the animated signal copies.
+function cargoFrames(T,camera){
+ const contours=new WeakMap(),clip=new T.Matrix4(),v=new T.Vector3();
+ function contour(geometry){
+  if(contours.has(geometry))return contours.get(geometry);
+  const a=geometry.attributes.position.array,indices=new Set();
+  for(let k=0;k<72;k++){
+   const z=1-(2*k+1)/72,r=Math.sqrt(1-z*z);
+   const x=r*Math.cos(k*2.39996323),y=r*Math.sin(k*2.39996323);
+   let far=-Infinity,at=0;
+   for(let i=0;i<a.length;i+=3){
+    const dot=x*a[i]+y*a[i+1]+z*a[i+2];
+    if(dot>far){far=dot;at=i}
+   }
+   indices.add(at);
+  }
+  const points=Array.from(indices,i=>new T.Vector3().fromArray(a,i));
+  contours.set(geometry,points);
+  return points;
+ }
+ function project(node,scale=1,pivotZ=0){
+  clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(node.matrixWorld);
+  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+  for(const point of contour(node.geometry)){
+   v.copy(point).multiplyScalar(scale);
+   v.z+=pivotZ*(1-scale);
+   v.applyMatrix4(clip);
+   if(v.z < -1||v.z>1)continue;
+   const x=(1+v.x)*innerWidth/2,y=(1-v.y)*innerHeight/2;
+   left=Math.min(left,x);right=Math.max(right,x);
+   top=Math.min(top,y);bottom=Math.max(bottom,y);
+  }
+  return {left,right,top,bottom};
+ }
+ const padding=()=>Math.min(20,innerWidth*.025);
+ function bounds(node){
+  let {left,right,top,bottom}=project(node);
+  // A neighbouring world can be only partly visible at the screen edge.
+  left=Math.max(0,left);right=Math.min(innerWidth,right);
+  top=Math.max(0,top);bottom=Math.min(innerHeight,bottom);
+  if(right<=left||bottom<=top)return null;
+  return {node,x:(left+right)/2,y:(top+bottom)/2,width:right-left,height:bottom-top,
+   reach:22,gain:1,padding:padding(),direct:true};
+ }
+ const header=document.querySelector('header'),footer=document.querySelector('footer'),copy=document.querySelector('main');
+ function frameBay(items,levels,t,portrait){
+  const i=levels.findIndex(level=>level>.76);
+  if(i<0)return;
+  const {smoothstep,clamp,lerp}=T.MathUtils;
+  const weight=smoothstep(levels[i],.76,1)*(1-smoothstep(Math.abs(t-2),.035,.2));
+  // Reserve the selected silhouette at full hover size before clipping.
+  // This keeps the camera independent of selection and prevents feedback
+  // between zoom, pointer hit testing and the frame's navigation limits.
+  const {exhibit,magnification,pivotZ}=items[i];
+  exhibit.updateWorldMatrix(true,false);
+  const b=project(exhibit,exhibitZoom/magnification,pivotZ);
+  const w=innerWidth,h=innerHeight;
+  const width=(b.right-b.left)*magneticZoom,height=(b.bottom-b.top)*magneticZoom;
+  const cx=(b.left+b.right)/2,cy=(b.top+b.bottom)/2;
+  const text=copy.getBoundingClientRect(),gap=padding()+Math.min(16,w*.026);
+  const left=(portrait?0:text.right)+gap,right=w-gap;
+  const top=header.getBoundingClientRect().bottom+gap;
+  const bottom=(portrait?text.top:footer.getBoundingClientRect().top)-gap;
+  if(width<=0||height<=0||right<=left||bottom<=top)return;
+  const fit=Math.min(1,(right-left)/width,(bottom-top)/height);
+  const x=clamp(cx,left+width*fit/2,right-width*fit/2);
+  const y=clamp(cy,top+height*fit/2,bottom-height*fit/2);
+  if(fit===1&&cx===x&&cy===y)return;
+  // compose() restores the authored view every frame. Shift the entire
+  // shot in film coordinates so the deck, effects and picking stay aligned.
+  const view=camera.view,s=lerp(1,fit,weight);
+  camera.setViewOffset(w,h,view.offsetX+cx-lerp(cx,x,weight)/s,
+   view.offsetY+cy-lerp(cy,y,weight)/s,w/s,h/s);
+ }
+ return {bounds,frameBay};
 }

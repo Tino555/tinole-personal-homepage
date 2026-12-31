@@ -63,11 +63,11 @@ function orbitMap(w,h){
 }
 // Shared travel budget for the two chart planes and the foreground probe.
 function entryDepth(unit){return Math.min(64,Math.max(12,unit*.05))}
-function entryChart(){
+function entryChart(paintOrbits){
  const chart=document.getElementById('entry-chart'),orbits=document.getElementById('entry-orbits'),panel=document.getElementById('loading');
  const reduce=matchMedia('(prefers-reduced-motion:reduce)'),events=new AbortController();
  const look={x:0,y:0},rings={x:0,y:0},stars={x:0,y:0},pointer={x:0,y:0};
- let homeWake,raf=0,stamp=0,depth=0,dpr=1,pointing=false;
+ let homeWake,raf=0,stamp=0,depth=0,dpr=1,pointing=false,frozen=false;
  // One orientation calibration from first paint through the glass and home.
  const tilt=tiltView(reduce,()=>events.signal.aborted?homeWake?.():wake());
  function shift(){
@@ -99,7 +99,7 @@ function entryChart(){
   if(!raf)stamp=0;
   shift();
  }
- function wake(){if(!raf&&!document.hidden)raf=requestAnimationFrame(tick)}
+ function wake(){if(!frozen&&!raf&&!document.hidden)raf=requestAnimationFrame(tick)}
  function follow(e){
   if(!e.isPrimary||reduce.matches)return;
   pointing=e.pointerType!=='touch';
@@ -144,6 +144,7 @@ function entryChart(){
    if(b>.97)glint(x,y,1.4+random()*2.3,paper);else dot(x,y,.28+b*.65,paper);
   }
   g=plane(orbits,true);
+  if(paintOrbits){paintOrbits(g,w,h);shift();return}
   g.save();g.translate(w/2,h/2);g.rotate(tilt);
   function orbit(scale,shift,ink,ticks=0){
    g.save();g.rotate(shift);g.strokeStyle=ink;g.lineWidth=.8;
@@ -167,7 +168,7 @@ function entryChart(){
   for(let i=-r;i<r;i+=2.45)line(-r,i,r,i);
   g.restore();
   const [sx,sy]=marker;
-  dot(sx,sy,unit*.009,orange);g.strokeStyle='#ffb592a3';g.beginPath();g.arc(sx,sy,unit*.017,0,tau);g.stroke();
+  dot(sx,sy,unit*.009,orange);g.strokeStyle=orange+'a3';g.beginPath();g.arc(sx,sy,unit*.017,0,tau);g.stroke();
   glint(...point(portrait?1.49:.48,.89),6,paper);
   glint(...point(portrait?-1.8:-2.4,1.03),4,paper);
   g.restore();
@@ -180,19 +181,34 @@ function entryChart(){
  document.addEventListener('pointerleave',release,{signal:events.signal});
  document.addEventListener('visibilitychange',release,opts);reduce.addEventListener('change',release,opts);
  paint();addEventListener('resize',paint,opts);
+ // Both the little lens and the fracture snapshot use the visible planes,
+ // including drift, hover scaling, signature distortion and parallax.
+ function composite(g,probe,x=0,y=0,radius=Infinity){
+  function draw(layer){
+   const r=layer.getBoundingClientRect();
+   if(!r.width||!r.height||r.right<x-radius||r.left>x+radius||r.bottom<y-radius||r.top>y+radius)return;
+   g.drawImage(layer,r.x,r.y,r.width,r.height);
+  }
+  draw(chart);draw(orbits);
+  const logo=panel.querySelector('img'),signal=panel.querySelector('#entry-signal');
+  if(signal&&!signal.hidden)draw(signal);
+  else if(logo.naturalWidth)draw(logo);
+  if(probe)draw(probe);
+ }
  return {
-  look,shareTilt(wake){homeWake=wake;return tilt},
+  look,composite,shareTilt(wake){homeWake=wake;return tilt},
+  freeze(value){
+   frozen=value;
+   if(frozen){cancelAnimationFrame(raf);raf=stamp=0}
+   else wake();
+  },
   print(probe){
    stop();
    // Freeze each transformed plane in screen coordinates before shattering.
    const plate=document.createElement('canvas'),g=plate.getContext('2d',{alpha:false});
    plate.width=Math.round(innerWidth*dpr);plate.height=Math.round(innerHeight*dpr);
    g.scale(plate.width/innerWidth,plate.height/innerHeight);
-   function draw(layer){const r=layer.getBoundingClientRect();g.drawImage(layer,r.x,r.y,r.width,r.height)}
-   draw(chart);draw(orbits);
-   const logo=panel.querySelector('img');
-   if(logo.naturalWidth)draw(logo);
-   draw(probe);return plate;
+   composite(g,probe);return plate;
   },
   dispose(){stop();chart.width=chart.height=orbits.width=orbits.height=1}
  };

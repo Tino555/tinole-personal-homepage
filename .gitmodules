@@ -1,0 +1,3 @@
+[submodule "starlake"]
+	path = outputs/tinole.site
+	url = https://github.com/Tino555/tinole-starlake.git

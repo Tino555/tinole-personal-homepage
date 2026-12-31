@@ -137,14 +137,35 @@ vec3 photosphere(vec2 q,float r){
  vec3 color=mix(vec3(.69,.068,.012),vec3(1.,.59,.069),smoothstep(.03,.63,heat));
  return mix(color,vec3(1.,.983,.78),smoothstep(.47,.99,heat));
 }
-// One transit, tied to scroll rather than the animated surface clock. Both
-// print styles share the same limb, even during the diagonal palette wipe.
-float solarShadow(vec2 localPx,float pxRadius){
- float entry=smoothstep(.04,.61,t),exitPhase=smoothstep(1.315,1.865,t);
- // Cover both antialiasing bands at totality, including on small screens.
- float coverRadius=pxRadius+1.35;
- vec2 center=vec2(.97134,.23770)*(2.*coverRadius*(entry-1.+exitPhase));
- return 1.-smoothstep(-.60,.60,length(localPx-center)-coverRadius);
+// Reconstruct the visible hemisphere in the sky pass. The stellar centre
+// is the origin, so the lit crescent follows the sun through conjunction.
+vec3 transitMoon(vec3 skyColor,vec2 q,vec2 center,float radius,float sunPx){
+ vec2 m=(q-center)/radius;
+ float d=length(m),pxRadius=radius*sunPx;
+ float coverage=disc(d,pxRadius);
+ if(coverage<=0.)return skyColor;
+ float z=sqrt(sat(1.-dot(m,m)));
+ vec3 n=vec3(m,z),light=normalize(vec3(-center,-1.85));
+ // Reuse the lunar plate. Compress its projected features near the limb
+ // and sample the sunward slope to pick out crater walls in grazing light.
+ mat2 spin=planeTurn(.45*t+radius*1.72);
+ vec2 uv=vec2(.393,.587)+.30*(m*spin)/(.69+.31*z);
+ // Explicit mip level keeps crater detail stable across the limb cutoff.
+ float lod=log2(.21*float(textureSize(moon,0).x)/(pxRadius*(.65+.35*z)));
+ float rock=textureLod(moon,uv,lod).r;
+ float slope=rock-textureLod(moon,uv+.007*(light.xy*spin),lod).r;
+ float grain=clamp(.32+3.1*rock+1.6*slope,.24,1.55);
+ float incidence=dot(n,light);
+ float sunlit=smoothstep(-.32,.71,incidence+.32*slope);
+ float rim=pow(1.-z,3.);
+ float facing=smoothstep(-.66,.50,dot(m,light.xy));
+ float falloff=1./(1.+.05*dot(center,center));
+ float bounce=sat(.37+.49*z+.47*m.y-.27*m.x);
+ vec3 rockColor=vec3(.022,.021,.042)+vec3(.16,.18,.23)*grain*bounce;
+ rockColor+=vec3(.14,.19,.30)*rim*(1.-facing);
+ rockColor+=falloff*(vec3(.87,.34,.094)*sunlit*grain
+             +vec3(1.,.57,.22)*facing*(.68*exp(-3.9*z)+.67*rim));
+ return mix(skyColor,rockColor,coverage);
 }
 vec3 sky(vec3 base,float style){
  bool phone=viewport.x<.96*viewport.y;
@@ -173,7 +194,13 @@ vec3 sky(vec3 base,float style){
  vec3 warm=vec3(1.,.55,.24);
  float spike=exp(-abs(local.y)*size*1.19-d*8.)+.7*exp(-abs(local.x)*size*1.27-d*10.);
  float corona=0.,body=disc(r,radius*size);
- float shadow=body>0.?solarShadow(local*size,radius*size):0.;
+ // Keep the same contacts through totality. Continue the near body's
+ // trajectory beyond the solar limb, including across the corona and sky.
+ float sunPx=radius*size,coverPx=sunPx+1.35;
+ float offset=smoothstep(.04,.61,t)-1.+smoothstep(1.315,1.865,t);
+ vec2 cover=vec2(.97134,.23770)*(2.*coverPx*offset);
+ float passBy=max(0.,(t-1.63)/.37);
+ cover+=(phone?vec2(.78,.24):vec2(.18,.53))*size*passBy*passBy;
  if(r<6.){
    vec2 ray=local/max(d,.0001);
    float age=skyTime*.112;
@@ -199,18 +226,22 @@ vec3 sky(vec3 base,float style){
     float edge=smoothstep(.88,1.05,r)*(1.-smoothstep(1.87,2.08,r));
     space+=edge*(vec3(1.,.58,.16)*arcs.x+vec3(1.,.218,.026)*arcs.y);
    }
-   space=mix(space,base,body*shadow);
-   // A small dark satellite crosses the photosphere on approach.
-   vec2 transit=local/radius-pointer*.135-vec2(-.43+9.*(t-2.)+.57*sin(.21*skyTime),.30+.86*(t-2.)+.12*cos(.24*skyTime));
-   float occult=length(transit);
-   space=mix(space,base+.05*warm,disc(occult/.335,.335*radius*size));
-   space+=warm*(.83*hair((occult-.335)*radius*size)+.66*rocks);
-   return space;
+   if(t<2.)space=transitMoon(space,q,cover/sunPx,coverPx/sunPx,sunPx);
+   vec2 transit=pointer*.135+vec2(-.43+9.*(t-2.)+.57*sin(.21*skyTime),.30+.86*(t-2.)+.12*cos(.24*skyTime));
+   space=transitMoon(space,q,transit,.335,sunPx);
+   return space+warm*(.66*rocks);
  }
  ink=mix(ink,.86,body)+.62*corona+spike*.63;
  // Ink is light on cobalt and dark on paper. Mask the sun here so the
  // planets, ring particles and the hull retain their original depth order.
- ink*=1.-body*(style<.5?shadow:1.-shadow);
+ float limb=length(local*size-cover)-coverPx;
+ float shadow=1.-smoothstep(-.60,.60,limb);
+ if(t>1.315&&limb<.68){
+  // The same foreground limb on paper and in colour during the palette wipe.
+  vec3 paper=vec3(1.-ink*(1.-body));
+  vec3 eclipse=transitMoon(paper,local/radius,cover/sunPx,coverPx/sunPx,sunPx);
+  ink=mix(ink*(1.-body*(1.-shadow)),1.-dot(eclipse,vec3(.21,.72,.07)),smoothstep(1.315,1.42,t));
+ }else ink*=1.-body*(style<.5?shadow:1.-shadow);
  // The near moon sweeps past the starboard window, revealing a far moon.
  if(t<.89){
   float z=max(.21,1.-1.04*t);

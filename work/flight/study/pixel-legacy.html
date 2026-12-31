@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星落物语 · tinole.site</title>
+<link rel="canonical" href="https://tinole.site/pixel/">
+<noscript><meta http-equiv="refresh" content="0;url=https://tinole.site/pixel/"></noscript>
+<style>body{background:#130e33;color:#fff6df}a{color:inherit}</style>
+<script>
+  'use strict';
+  const home = 'https://tinole.site';
+  if (window === parent) {
+    location.replace(home + '/pixel/' + location.search + location.hash);
+  } else if (location.search === '?pixel-save') {
+    // Deliver only the four game keys to the main origin. Never include
+    // progress in a redirect, referrer, request or query string.
+    const save = {};
+    try {
+      for (const key of ['tinole.journey.v1', 'tinole.best', 'tinole.seen', 'tinole.tilt']) {
+        const value = localStorage.getItem(key);
+        if (value !== null) save[key] = value;
+      }
+      parent.postMessage({ type: 'pixel-save', save }, home);
+    } catch {
+      parent.postMessage({ type: 'pixel-save', save: null }, home);
+    }
+  }
+</script>
+<a href="https://tinole.site/pixel/">进入星落物语</a>
+</html>

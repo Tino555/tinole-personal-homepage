@@ -1,18 +1,17 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="preconnect" href="https://game.tinole.site">
 <title>Tinole · 轨道漫游</title>
-<meta name="description" content="Tinole 的个人主页。沿着航天飞机的轨迹探索世界货舱，进入像素游戏《星落物语》。">
+<meta name="description" content="Tinole 的个人主页。乘飞船穿过星环，在世界货舱探索不同的游戏世界。">
 <meta name="theme-color" content="#172caa"><link rel="icon" href="%ICON%">
 <style>
 *,*::before,*::after{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 img,a{-webkit-user-drag:none}
-html{--bg:#172caa;--fg:#fffced;--accent:%ACCENT%;--pad:5.1vw;--top:clamp(18px,5.2vh,64px);font-family:system-ui,'PingFang SC',sans-serif;background:var(--bg);color:var(--fg);overscroll-behavior:none}body{margin:0;height:100dvh;overflow:hidden;touch-action:none}button,a{color:inherit;font:inherit;background:none;border:none;cursor:pointer;text-decoration:none;letter-spacing:inherit;padding:0}button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:5px}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}header,footer{display:flex;position:fixed;align-items:center;left:var(--pad);right:var(--pad);z-index:1;font-size:14px;letter-spacing:.08em}header{top:var(--top);gap:clamp(32px,5vw,90px)}header>button{min-height:42px}header>button:first-child{margin-right:auto}img{width:clamp(100px,9.5vw,150px);display:block}img[hidden],[hidden]{display:none!important}nav{display:flex;gap:clamp(30px,3.8vw,60px)}nav button{min-height:44px;position:relative}nav button:before{content:'';position:absolute;left:-15px;top:calc(50% - 3px);border-radius:50%;height:6px;width:6px;background:var(--accent);transform:scale(0);transition:transform .2s}nav button[aria-current]:before,nav button:hover:before{transform:scale(1)}#game{display:flex;gap:10px;align-items:center}#game:after{content:'↗';font:20px / 1 system-ui}main{position:fixed;top:50%;left:7.2vw;transform:translateY(-48%);pointer-events:none}.meta,.tag,.meter,.index{font:12px/1.3 'SFMono-Regular',Menlo,monospace;letter-spacing:.13em}.meta{display:flex;align-items:center;gap:15px}.meta:before{content:'';width:2.8vw;min-width:28px;border-top:2px solid var(--accent)}h1,h2{font:600 clamp(28px,min(6.58vw,12.5vh),154px)/1.14 'Songti SC','STSong','Noto Serif CJK SC',serif;letter-spacing:-.045em;margin:.32em 0 .43em}h1 .line>span{color:var(--accent)}.tag{display:flex;align-items:center;gap:16px;letter-spacing:.12em}.tag b{font:500 16px/1.5 system-ui;letter-spacing:.15em}.tag i{height:12px;border-left:1px solid;opacity:.4}.tag em{font-style:normal;opacity:.82}footer{bottom:var(--top);min-height:46px;gap:16px}.meter{display:flex;align-items:center;gap:15px;position:absolute;left:50%;transform:translateX(-50%)}.meter i{width:min(16vw,200px);height:1px;background:color-mix(in srgb,currentColor 28%,transparent)}.meter b{display:block;width:25%;height:2px;background:var(--accent)}.arrows{display:flex;gap:10px;align-items:center;margin-left:auto}.arrows button{height:46px;aspect-ratio:1;border:1px solid color-mix(in srgb,currentColor 70%,transparent);border-radius:50%;font-size:22px;line-height:1;display:grid;place-items:center}.arrows button:disabled{opacity:.35;cursor:default}.arrows button:enabled:hover{background:var(--fg);color:var(--bg)}.arrows small{margin-right:10px;font-size:12px}#loading{position:fixed;inset:0;background:var(--bg);z-index:5;display:grid;place-items:center;padding:20px;text-align:center;line-height:1.8}
-@media(max-aspect-ratio: 959/1000){html{--top:3.3dvh;--pad:6vw}header{gap:4vw;font-size:clamp(12px,2.7vw,16px);letter-spacing:0}nav{gap:3.7vw}nav button:before{top:auto;bottom:1px;left:calc(50% - 2px);width:4px;height:4px}#game{gap:2px}#game:after{font-size:15px}img{width:clamp(59px,17vw,110px)}main{left:var(--pad);top:auto;bottom:17%;transform:none}.meta{font-size:10px;gap:11px}h1{font-size:clamp(28px,min(10.2vw,6.1dvh),76px);margin:.38em 0 .44em}h1 br{display:none}.meter,.arrows small{display:none}.tag{font-size:10px;gap:11px}.tag b{font-size:14px}footer{font-size:13px}.arrows button{height:40px}}
-@media(max-height:500px) and (orientation:landscape){header{gap:4vw;font-size:12px}img{width:78px}nav{gap:3vw}main{left:6vw}.tag em,.tag i{display:none}h1{font-size:10vh}.meta{font-size:10px}.arrows small{display:none}footer{font-size:12px}.arrows button{height:36px}.tag b{font-size:13px}}
-@media(max-width:355px){nav{gap:2.5vw}header{gap:2vw}#game:after{display:none}}
-@media(min-aspect-ratio:96/100) and (max-width:800px){header{gap:3vw;font-size:12px}nav{gap:3.5vw}img{width:76px}#game{gap:2px}.meter{display:none}footer{font-size:12px}.arrows small{display:none}}
-@media(max-width:520px) and (orientation:landscape){nav{gap:2vw}header{font-size:11px;letter-spacing:0}img{width:55px}.tag b{font-size:11px}.tag i,.tag em{display:none}footer{font-size:11px}.arrows button{height:34px}}
+html{--bg:#172caa;--fg:#fffced;--accent:%ACCENT%;--pad:5.1vw;--top:clamp(18px,5.2vh,64px);--type:"Tinole Song";font-family:var(--type);font-synthesis:none;background:var(--bg);color:var(--fg);overscroll-behavior:none}body{margin:0;height:100dvh;overflow:hidden;touch-action:none}b,strong{font-weight:inherit}button,a{color:inherit;font:inherit;background:none;border:none;cursor:pointer;text-decoration:none;letter-spacing:inherit;padding:0}button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:5px}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}header,footer{display:flex;position:fixed;align-items:center;left:var(--pad);right:var(--pad);z-index:1;font-size:14px;letter-spacing:.08em}header{top:var(--top);gap:clamp(32px,5vw,90px)}header>button{min-height:42px}header>button:first-child{margin-right:auto}img{width:clamp(100px,9.5vw,150px);display:block}img[hidden],[hidden]{display:none!important}nav{display:flex;gap:clamp(30px,3.8vw,60px)}nav button{min-height:44px;position:relative}nav button:before{content:'';position:absolute;left:-15px;top:calc(50% - 3px);border-radius:50%;height:6px;width:6px;background:var(--accent);transform:scale(0);transition:transform .2s}nav button[aria-current]:before,nav button:hover:before{transform:scale(1)}#open-atlas{display:flex;gap:10px;align-items:center}#open-atlas:after{content:'';width:.82em;aspect-ratio:1;background:var(--accent);color:var(--accent);font-size:19px;clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%)}main{position:fixed;top:50%;left:7.2vw;transform:translateY(-48%);pointer-events:none}.meta,.tag,.meter,.index{font:12px/1.3 var(--type);letter-spacing:.13em}.meta{display:flex;align-items:center;gap:15px}.meta:before{content:'';width:2.8vw;min-width:28px;border-top:2px solid var(--accent)}h1,h2{font:400 clamp(28px,min(6.58vw,12.5vh),154px)/1.14 var(--type);letter-spacing:-.045em;margin:.32em 0 .43em}h1 .line>span{color:var(--accent)}.tag{display:flex;align-items:center;gap:16px;letter-spacing:.12em}.tag b{font:400 16px/1.5 var(--type);letter-spacing:.15em}.tag i{height:12px;border-left:1px solid;opacity:.4}.tag em{font:400 14px/1.5 var(--type);opacity:.82}footer{bottom:var(--top);min-height:46px;gap:16px}.meter{display:flex;align-items:center;gap:15px;position:absolute;left:50%;transform:translateX(-50%)}.meter i{width:min(16vw,200px);height:1px;background:color-mix(in srgb,currentColor 28%,transparent)}.meter b{display:block;width:25%;height:2px;background:var(--accent)}.arrows{display:flex;gap:10px;align-items:center;margin-left:auto}.arrows button{height:46px;aspect-ratio:1;border:1px solid color-mix(in srgb,currentColor 70%,transparent);border-radius:50%;font-size:22px;line-height:1;display:grid;place-items:center}.arrows button:disabled{opacity:.35;cursor:default}.arrows button:enabled:hover{background:var(--fg);color:var(--bg)}.arrows small{margin-right:10px;font-size:12px}#loading{position:fixed;inset:0;background:var(--bg);z-index:5;display:grid;place-items:center;padding:20px;text-align:center;line-height:1.8}
+@media(max-aspect-ratio: 959/1000){html{--top:3.3dvh;--pad:6vw}header{gap:4vw;font-size:clamp(12px,2.7vw,16px);letter-spacing:0}nav{gap:3.7vw}nav button:before{top:auto;bottom:1px;left:calc(50% - 2px);width:4px;height:4px}#open-atlas:after{font-size:15px}img{width:clamp(59px,17vw,110px)}main{left:var(--pad);top:auto;bottom:17%;transform:none}.meta{font-size:10px;gap:11px}h1{font-size:clamp(28px,min(10.2vw,6.1dvh),76px);margin:.38em 0 .44em}h1 br{display:none}.meter,.arrows small{display:none}.tag{font-size:10px;gap:11px}.tag b{font-size:14px}footer{font-size:13px}.arrows button{height:40px}}
+@media(max-height:500px) and (orientation:landscape){header{gap:4vw;font-size:12px}img{width:78px}nav{gap:3vw}main{left:6vw}h1{font-size:10vh}.meta{font-size:10px}.arrows small{display:none}footer{font-size:12px}.arrows button{height:36px}.tag b{font-size:13px}}
+@media(max-width:400px){nav{gap:3vw}header{gap:3.5vw}#open-atlas:after{display:none}}
+@media(min-aspect-ratio:96/100) and (max-width:800px){header{gap:3vw;font-size:12px}nav{gap:3.5vw}img{width:76px}.meter{display:none}footer{font-size:12px}.arrows small{display:none}}
+@media(max-width:520px) and (orientation:landscape){nav{gap:2vw}header{font-size:11px;letter-spacing:0}img{width:55px}.tag b{font-size:11px}footer{font-size:11px}.arrows button{height:34px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 #bay{display:flex;gap:18px;align-items:center}#bay button{min-height:44px;position:relative;opacity:.62;white-space:nowrap}#bay [aria-pressed=true]{opacity:1}#bay [aria-pressed=true]::after{content:'';position:absolute;left:0;right:0;bottom:2px;height:2px;background:var(--accent)}
 #bay button:hover{opacity:1}#bay button:before{content:'◇';color:var(--accent);margin-right:6px}#bay [aria-pressed=true]:before{content:'◆'}
@@ -28,7 +27,7 @@ h1 b{display:inline-block;position:relative;font-weight:inherit}
  .line,.meta,.tag,.meter,.arrows small{pointer-events:auto}
  .meta,.tag{width:max-content;max-width:100%}
  #brand[data-jitter] img{filter:url(#jitter)}
- [data-jumping]:not(.meter){position:relative}
+ [data-jumping]:not(.meter,#launch-state){position:relative}
  [data-jumping]{-webkit-text-fill-color:transparent}
  [data-jumping]::before,[data-jumping]::after,[data-tint]::before,[data-tint]::after,.jump-ink{-webkit-text-fill-color:currentColor}
  .jump-ink,.jump-ink [data-glyph]{position:absolute;pointer-events:none;white-space:pre}
@@ -42,7 +41,6 @@ h1 b{display:inline-block;position:relative;font-weight:inherit}
  [data-tint="out"]{--row-ink:color-mix(in srgb,currentColor,var(--accent) var(--ink-level,0%));animation:release-ink .4s cubic-bezier(.165,.84,.44,1) both}
  /* A fine edge separates orange from paper without changing the fill. */
  [data-tint]:not(p),.jump-ink [data-glyph]{text-shadow:0 0 1.3px color-mix(in srgb,var(--ink-edge) var(--flash,var(--ink-level)),transparent)}
- #sources p:is([data-jumping],[data-tint]){-webkit-text-fill-color:transparent;background:linear-gradient(currentColor calc(var(--jump-y) - .5lh),var(--row-ink,transparent) 0 calc(var(--jump-y) + .5lh),currentColor 0) text}
  #crosshair[data-jitter] #cross-x{filter:url(#scan-x)}
  #crosshair[data-jitter] #cross-y{filter:url(#scan-y)}
 }
@@ -54,7 +52,7 @@ h1 b{display:inline-block;position:relative;font-weight:inherit}
 #cross-y{left:-10px;top:-10%;height:120%;width:20px;transform:translateX(var(--aim-x))}
 /* Pin the four junctions while the rest of each axis breaks up. */
 #crosshair[data-jitter]::after{
- content:'';position:absolute;top:0;left:0;width:calc(var(--lens-size) + 16px);aspect-ratio:1;
+ content:'';position:absolute;top:0;left:0;width:calc(var(--lens-w,var(--lens-size)) + 16px);height:calc(var(--lens-h,var(--lens-size)) + 16px);
  transform:translate(var(--aim-x),var(--aim-y)) translate(-50%,-50%);
  background:linear-gradient(to right,transparent,white) left center / 8px 1px no-repeat,
             linear-gradient(to left,transparent,white) right center / 8px 1px no-repeat,
@@ -64,16 +62,23 @@ h1 b{display:inline-block;position:relative;font-weight:inherit}
 #scene.fractured #crosshair{visibility:hidden}
 @media(prefers-reduced-motion:reduce){#crosshair{display:none}}
 header,footer{pointer-events:none}header button,header a,footer button{pointer-events:auto}
-#game{min-height:44px;white-space:nowrap;gap:0}#game:after{margin-left:.4em}
-@media(prefers-reduced-motion:reduce){#game:hover,.tag a:hover,#sources a:hover{color:var(--accent)}}
-.tag a{pointer-events:auto;letter-spacing:.04em;display:inline-flex;gap:.6em;align-items:center;font:500 clamp(13px,1.12vw,17px)/1.5 system-ui;position:relative}
+#open-atlas{min-height:44px;white-space:nowrap;gap:0}#open-atlas:after{margin-left:.35em}
+@media(prefers-reduced-motion:reduce){#open-atlas:hover,.tag a:hover{color:var(--accent)}}
+.tag a{pointer-events:auto;letter-spacing:.04em;display:inline-flex;gap:.6em;align-items:center;font:400 clamp(13px,1.12vw,17px)/1.5 var(--type);position:relative}
 .tag a::after{content:'↗';font-size:1.16em;color:var(--accent)}
 .tag a::before{content:'';position:absolute;inset:-10px 0}
-@media(max-width:520px){#game>span:first-child{display:none}.tag{gap:10px}}
+@media(max-width:520px){.tag{gap:10px}}
+.tag:has(#contact:not([hidden])){flex-direction:column;align-items:flex-start;gap:12px}
+.tag b{letter-spacing:.07em}
+@media(max-width:360px){.tag b{font-size:13px;letter-spacing:.04em}}
 #loading{display:flex;flex-direction:column;justify-content:center;align-items:center;--pad-gap:clamp(20px,5.2vh,54px);gap:var(--pad-gap);color:#fffced;background:#102578;letter-spacing:.1em;isolation:isolate}
 #entry-chart,#entry-orbits{position:absolute;z-index:-1;pointer-events:none;will-change:transform}
-#loading img{width:clamp(164px,min(25vw,32vh),310px);height:auto;pointer-events:none}
-#loading[data-ready] img{transform:translateY(calc(26px + var(--pad-gap)/2)) scale(1.13)}
+#entry-mark{position:relative;width:clamp(164px,min(25vw,32vh),310px);pointer-events:none}
+#entry-art{position:relative;display:block;width:100%;appearance:none}
+#entry-art:enabled{pointer-events:auto}
+#entry-mark img{width:100%;height:auto}
+#entry-signal{position:absolute;width:160%;height:auto;inset:50% auto auto 50%;transform:translate(-50%,-50%);pointer-events:none}
+#loading[data-ready] #entry-mark{transform:translateY(calc(26px + var(--pad-gap)/2)) scale(1.13)}
 #loading[data-ready] #launch-pad{opacity:0;pointer-events:none}
 #loading[data-ready] progress{animation:none}
 #loading[data-ready] #launch-state{visibility:hidden;transition:visibility 0s var(--pad-fade,0s)}
@@ -82,38 +87,45 @@ header,footer{pointer-events:none}header button,header a,footer button{pointer-e
 #loading progress{appearance:none;border:0;height:2px;width:100%;background:#fff3;color:var(--accent);accent-color:var(--accent)}
 progress::-webkit-progress-bar{background:transparent}progress::-webkit-progress-value{background:var(--accent)}progress::-moz-progress-bar{background:var(--accent)}
 #launch-state{position:absolute;top:calc(50% + 13px);font-size:13px;white-space:nowrap}
-#enter-orbit{position:absolute;top:0;left:0;touch-action:manipulation;outline-offset:3px;-webkit-tap-highlight-color:transparent}
-#enter-orbit:focus-visible{outline:1px dashed #fffced;border-radius:50%}
+#entry-art,#enter-orbit{touch-action:manipulation;outline-offset:3px;-webkit-tap-highlight-color:transparent}
+#entry-art:focus-visible,#enter-orbit:focus-visible{outline:1px dashed #fffced}
+#enter-orbit:focus-visible{border-radius:50%}
+#enter-orbit{position:absolute;top:0;left:0;pointer-events:none}
 #enter-orbit canvas{position:absolute;pointer-events:none}
-#enter-orbit canvas,#enter-orbit::before{translate:var(--drift,0px 0px)}
+#enter-orbit canvas,#enter-orbit::before{translate:var(--drift,0px 0px);scale:var(--probe-scale,1)}
 /* Follow the dish, instrument mast and long boom, with room for fingertips. */
-#loading:not([data-fallback]) #enter-orbit{pointer-events:none}
-#loading:not([data-fallback]) #enter-orbit::before{content:'';position:absolute;inset:0;pointer-events:auto;clip-path:polygon(0 31%,41% 32%,53% 13%,89% 5%,100% 32%,94% 55%,100% 90%,42% 92%,26% 72%,0 72%)}
+#enter-orbit::before{content:'';position:absolute;inset:0;pointer-events:auto;clip-path:polygon(0 31%,41% 32%,53% 13%,89% 5%,100% 32%,94% 55%,100% 90%,42% 92%,26% 72%,0 72%)}
 #enter-orbit[data-mirror]::before{transform:scaleX(-1)}
 #entry-fragments{z-index:7;pointer-events:none}
-#loading[data-fallback] #enter-orbit{inset:0;margin:auto;width:min(72vw,345px);height:118px}
 #loading a{padding:.4em 0;border-bottom:1px solid var(--accent)}
 #loading[data-opening]{visibility:hidden}
 @media(prefers-reduced-motion:no-preference){
  #loading progress{background-image:linear-gradient(90deg,transparent 36%,#fffcedb3 50%,transparent 64%);background-size:240% 100%;animation:track-light 1.35s linear infinite}
  @keyframes track-light{from{background-position:120% 0}to{background-position:-20% 0}}
- #loading img{transition:transform 1.64s .16s cubic-bezier(.22,.67,.18,1)}
+ #entry-mark{transition:transform 1.64s .16s cubic-bezier(.22,.67,.18,1)}
  #launch-pad{--pad-fade:.66s;transition:opacity var(--pad-fade) ease-in-out}
- #scene.opening :is(header,footer,main){animation:orbit-ink .53s .58s ease-out backwards}
- #scene.opening header{animation-delay:.72s}#scene.opening footer{animation-delay:.82s}
+ #scene.opening :is(header,footer,main){animation:orbit-ink .42s .28s ease-out backwards}
+ #scene.opening header{animation-delay:.35s}#scene.opening footer{animation-delay:.41s}
  @keyframes orbit-ink{from{opacity:0;translate:0 8px}}
  #scene.opening main{animation-name:orbit-copy}
  @keyframes orbit-copy{from{opacity:0}}
 }
 #scene{position:fixed;inset:0}
-#sources{position:fixed;left:var(--pad);bottom:calc(var(--top) + 8px);pointer-events:auto;letter-spacing:.04em;font-size:12px;color:#191920}
-#sources summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:9px;height:30px}
-#sources summary::-webkit-details-marker{display:none}
-#sources summary:before{content:'⊕';font-size:17px;color:var(--accent)}
-#sources[open] summary:before{content:'⊖'}
-#sources section{position:absolute;bottom:44px;left:0;width:min(355px,84vw);box-sizing:border-box;padding:16px 21px;border-left:2px solid var(--accent);background:#fffefaee;box-shadow:0 6px 28px #110c081f;font:13px/1.6 system-ui;letter-spacing:0;max-height:64dvh;overflow:auto}
-#sources p{margin:4px 0 9px}#sources a{display:inline;text-decoration:underline;text-underline-offset:3px}
 #scene.fractured{cursor:progress}
+.mill-arrival{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#202627;background:#f4f5f2;font:400 14px/1.5 var(--type);letter-spacing:.09em}
+.mill-arrival:before{content:'';position:absolute;inset:0;background:radial-gradient(#454f5560 1px,transparent 1.1px) center/26px 26px;mask-image:radial-gradient(ellipse,transparent 13%,black 75%)}
+.mill-arrival svg{width:clamp(58px,7vw,100px);height:auto}
+.mill-arrival b{font:400 clamp(22px,3vw,42px)/1.6 var(--type);letter-spacing:-.025em}
+.mill-arrival span{color:#505859}
+@media(prefers-reduced-motion:no-preference){
+ /* Let the glass clear the mark before the first jump. */
+ .mill-arrival svg path+path{animation:mill-feed 1s linear .68s infinite}
+ @keyframes mill-feed{
+  0%{transform:translateY(0);animation-timing-function:cubic-bezier(.333,.667,.667,1)}
+  34%{transform:translateY(-5px);animation-timing-function:cubic-bezier(.333,0,.667,.333)}
+  68%,100%{transform:translateY(0)}
+ }
+}
 #scene.fractured #interface,#scene.fractured #glass{visibility:hidden}
 #scene.fractured canvas{pointer-events:none;filter:none!important}
 main{width:max-content;max-width:88vw}
@@ -123,13 +135,15 @@ h1 i{display:inline-block;width:0;height:0;vertical-align:baseline}
 main[inert],main[inert] *{pointer-events:none!important}
 @media(max-aspect-ratio:959/1000){main[data-side="right"]{right:var(--pad)}}
 #interface{position:fixed;inset:0;z-index:2;pointer-events:none}
-#glass{position:fixed;top:0;left:0;width:var(--lens-size);height:var(--lens-size);z-index:4;overflow:hidden;pointer-events:none;will-change:transform}
+#glass{position:fixed;top:0;left:0;width:var(--lens-w,var(--lens-size));height:var(--lens-h,var(--lens-size));z-index:4;overflow:hidden;pointer-events:none;will-change:transform}
 #glass-ink{position:absolute;inset:0;overflow:hidden;contain:strict;filter:url(#optics)}
 #glass::before,#glass::after{content:'';position:absolute;z-index:1;width:50%;height:50%;border:solid white}
 #glass::before{left:0;bottom:0;border-width:0 0 1px 1px}
 #glass::after{right:0;top:0;border-width:1px 1px 0 0}
 @media(prefers-reduced-motion:reduce){#glass{display:none}#scene canvas{filter:none!important}}
+%ATLAS_STYLE%
 </style>
+<style id="typeface">@font-face{font-family:"Tinole Song";src:url("%SONG%") format("woff2");font-weight:400;font-display:block}</style>
 <body>
 <div id="scene" inert>
 <canvas aria-hidden="true"></canvas>
@@ -139,18 +153,10 @@ main[inert],main[inert] *{pointer-events:none!important}
 </div>
 <div id="glass" aria-hidden="true" inert hidden><div id="glass-ink"></div></div>
 <div id="interface">
-<header><button id="brand" aria-label="回到首页"><img alt="Tinole" src="%LOGO%"><img hidden alt="Tinole" src="%DARK%"></button><nav aria-label="章节"><button>首页</button><button>作品</button><button>实验室</button><button>关于我</button></nav><a id="game" href="https://game.tinole.site/" aria-label="进入像素世界"><span>像素</span>游戏</a></header>
-<main aria-live="polite"><div class="meta"></div><h1></h1><div class="tag"><b></b><i></i><em></em><a id="play" href="https://game.tinole.site/" hidden>进入像素世界</a><a id="contact" href="mailto:hello@tinole.site" hidden>hello@tinole.site</a></div></main>
+<header><button id="brand" aria-label="回到首页"><img alt="Tinole" src="%LOGO%"><img hidden alt="Tinole" src="%DARK%"></button><nav aria-label="章节"><button>首页</button><button>航程</button><button>货舱</button><button>关于我</button></nav><button id="open-atlas" type="button" aria-haspopup="dialog" aria-controls="atlas">灵感星图</button></header>
+<main aria-live="polite"><div class="meta"></div><h1></h1><div class="tag"><b></b><i hidden></i><em hidden>建造中</em><a id="play" hidden>进入世界</a><a id="contact" href="mailto:tinole@sina.cn" hidden>tinole@sina.cn</a></div></main>
 <footer>
-<details id="sources" hidden><summary>影像来源</summary><section>
-<a href="https://esahubble.org/images/heic1914b/" target="_blank" rel="noopener">木星原图 · ESA/Hubble</a> <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
-<p>NASA, ESA, A. Simon (Goddard Space Flight Center), and M.H. Wong (University of California, Berkeley)</p>
-<p>已裁切、调色及缩放，加入球面投影、动态云层与像素抖色。</p>
-<a href="https://science.nasa.gov/photojournal/a-full-sweep-of-saturns-rings/" target="_blank" rel="noopener">土星环 · Cassini PIA11142</a><p>NASA/JPL/Space Science Institute</p>
-<a href="https://science.nasa.gov/3d-resources/voyager-probe-b/" target="_blank" rel="noopener">旅行者一号 · NASA Visualization Technology Applications and Development (VTAD)</a><p>模型已压缩并重新着色。</p>
-<span class="credit">岩石 · Poly Haven CC0</span> <a href="https://polyhaven.com/a/moon_rock_02" target="_blank" rel="noopener">02</a> / <a href="https://polyhaven.com/a/moon_rock_03" target="_blank" rel="noopener">03</a> / <a href="https://polyhaven.com/a/moon_rock_04" target="_blank" rel="noopener">04</a>
-</section></details>
-<div id="bay" role="group" aria-label="世界模型" hidden><button aria-pressed="false">星落湖畔</button><button aria-pressed="true">环星</button><button aria-pressed="false">微光城</button></div>
+<div id="bay" role="group" aria-label="选择游戏世界" hidden><button aria-pressed="true" data-chapter="#pixel" data-href="/pixel/">星落湖畔</button><button aria-pressed="false">环星</button><button aria-pressed="false" data-chapter="#gridworks" data-href="/gridworks/">格点工厂</button></div>
 <div class="meter"><span>01</span><i><b></b></i>04</div><div class="arrows"><small>滚动切换</small><button aria-label="上一幕">←</button><button aria-label="下一幕">→</button></div></footer>
 </div></div>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">
@@ -181,33 +187,69 @@ main[inert],main[inert] *{pointer-events:none!important}
   <feComposite in="rgb" in2="SourceGraphic" operator="arithmetic" k2=".76" k3=".24"/>
  </filter>
 </svg>
+<dialog id="atlas" aria-labelledby="atlas-title">
+ <svg id="atlas-waves" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+  <path fill="var(--atlas-ink)"></path>
+  <path fill="#fffced"></path>
+  <defs><clipPath id="atlas-front" clipPathUnits="objectBoundingBox"><path></path></clipPath></defs>
+ </svg>
+ <div id="atlas-stage">
+ <div id="atlas-content" hidden>
+  <div class="atlas-heading">
+   <div class="atlas-kicker" lang="en">INSPIRATION ATLAS</div>
+   <h2 id="atlas-title">灵感星图<span aria-hidden="true">。</span></h2>
+  </div>
+  <button id="close-atlas" autofocus aria-label="关闭灵感星图"></button>
+  <div id="star-map" aria-hidden="true"></div>
+  <div class="atlas-catalog">
+   <div id="atlas-groups" role="group" aria-label="灵感分类"></div>
+   <div id="atlas-entries" class="atlas-list" role="region" aria-label="作品与致谢" tabindex="0"></div>
+   <div class="atlas-list atlas-leaving" inert aria-hidden="true"></div>
+  </div>
+ </div>
+ </div>
+</dialog>
 <div id="loading">
  <canvas id="entry-chart" aria-hidden="true"></canvas>
  <canvas id="entry-orbits" aria-hidden="true"></canvas>
- <img alt="Tinole" src="%LOGO%" width="160" height="62">
+ <div id="entry-mark"><button id="entry-art" type="button" aria-label="Tinole，进入主页" disabled><img alt="Tinole" src="%LOGO%" width="160" height="62" draggable="false"></button></div>
  <div id="launch-pad">
-  <progress max="100" aria-label="加载进度"></progress>
+  <progress value="0" max="100" aria-label="加载进度"></progress>
   <span id="launch-state" role="status">正在准备轨道场景</span>
  </div>
  <button id="enter-orbit" type="button" aria-label="点击旅行者一号，进入主页" hidden></button>
- <a hidden href="https://game.tinole.site/">进入像素世界 ↗</a>
- <a hidden href="mailto:hello@tinole.site">联系 Tinole ↗</a>
+ <a hidden href="mailto:tinole@sina.cn">联系 Tinole ↗</a>
  <noscript><style>#launch-pad{display:none}#scene{position:fixed;inset:0}
 @media(prefers-reduced-motion:reduce){#glass{display:none}#scene{filter:none!important}}
-</style><a href="https://game.tinole.site/">进入像素世界 ↗</a></noscript>
+</style><span>请启用 JavaScript 后刷新页面。</span></noscript>
 </div>
 <script>
 document.addEventListener('selectstart',event=>event.preventDefault());
+let markSignal,orbitGlass;
+function stopEntryEffects(){
+ orbitGlass?.finishEntry();
+ markSignal?.stop();
+}
 function unavailable(){
+ stopEntryEffects();
  const panel=document.getElementById('loading');
  panel.hidden=false;panel.querySelector('progress').hidden=true;
  panel.querySelector('#enter-orbit').hidden=true;
  panel.querySelector('#launch-state').hidden=false;
  panel.querySelector('#launch-state').textContent='暂时无法显示三维场景，可刷新重试。';
  panel.querySelectorAll('a').forEach(a=>a.hidden=false);
+ magneticLinks(panel);
 }
+%MAGNET%
 %ENTRY_CHART%
 %LAUNCH%
+%ENTRY_SIGNAL%
+orbitGlass=(()=>{
+ const $=s=>document.querySelector(s),root=document.documentElement;
+ const reduce=matchMedia('(prefers-reduced-motion:reduce)');
+ %ENTRY_OPTICS%
+ return squareLens();
+})();
 </script>
 <script type="module">
 %PROGRAM%

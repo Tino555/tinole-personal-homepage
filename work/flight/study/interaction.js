@@ -1,7 +1,7 @@
 // Read layout once when entering a text block. The same <br> can disappear
 // on mobile and either fragment can wrap again at a larger text size.
 const segments=typeof Intl.Segmenter==='function'?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
-const controls='button,a,summary';
+const controls='button,a';
 function typeRows(item){
  const heading=item.matches('h1'),control=item.matches(controls);
  const walker=document.createTreeWalker(item,NodeFilter.SHOW_TEXT),range=document.createRange();
@@ -43,14 +43,14 @@ function typeRows(item){
 // The real text holds the hover color once the temporary glyphs have landed.
 // Use the same data attributes in the magnifier's mirrored DOM.
 function resetInk(parent){
- parent.removeAttribute('data-tint');parent.style.removeProperty('--jump-y');
+ parent.removeAttribute('data-tint');
 }
 function jumpingType(row){
  const runs=new Map(),letters=[];
  for(const {parent,char,x,y} of row.glyphs){
   if(!runs.has(parent)){
    const layer=document.createElement('span');layer.className='jump-ink';
-   layer.setAttribute('aria-hidden','true');runs.set(parent,{layer,y});
+   layer.setAttribute('aria-hidden','true');runs.set(parent,{layer});
   }
   const glyph=document.createElement('span');glyph.dataset.glyph=char;
   glyph.style.left=x+'px';glyph.style.top=y+'px';runs.get(parent).layer.append(glyph);
@@ -61,10 +61,9 @@ function jumpingType(row){
   }));
   letters.push({glyph,poses});
  }
- for(const [parent,{layer,y}] of runs){
+ for(const [parent,{layer}] of runs){
   resetInk(parent);
   parent.dataset.jumping='';parent.append(layer);
-  if(parent.matches('#sources p'))parent.style.setProperty('--jump-y',y+'px');
  }
  const rest={x:0,y:0,angle:0,accent:0},land={...rest,accent:1};
  function frame(ms,inside){
@@ -91,10 +90,10 @@ function crosshair(){
  const axes=$('#crosshair');
  const noise=$('#jitter feTurbulence'),map=$('#jitter feDisplacementMap'),offset=$('#jitter feOffset');
  const scanX=$('#scan-x feTurbulence'),scanY=$('#scan-y feTurbulence');
- const targets=controls+',h1,.meta,.tag,.meter,.arrows small,#sources p,#sources .credit';
+ const targets=controls+',h1,.meta,.tag,.meter,.arrows small,.atlas-kicker,#atlas-title,#launch-state';
  let layout,last,active,letters,raf=0,lastSurface=null;
- const ui=$('#interface');
- ui.addEventListener('animationend',e=>{
+ const layers=[$('#interface'),$('#atlas-content'),$('#launch-pad')];
+ for(const layer of layers)layer.addEventListener('animationend',e=>{
   if(e.animationName==='release-ink'&&e.target.dataset.tint==='out')resetInk(e.target);
  });
  function leave(){
@@ -112,7 +111,7 @@ function crosshair(){
  }
  function clear(){
   layout=last=lastSurface=null;settle();
-  ui.querySelectorAll('[data-tint]').forEach(resetInk);
+  for(const layer of layers)layer.querySelectorAll('[data-tint]').forEach(resetInk);
  }
  reduce.addEventListener('change',clear);
  function hit(node,clientY){

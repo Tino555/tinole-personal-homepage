@@ -6,6 +6,10 @@ uniform float wave;
 uniform sampler2D geom,other;
 uniform vec2 viewport,center;
 uniform float power,phase,room;
+uniform float emphasis;
+// Follow the dominant slice before it is combined with the echoes.
+vec2 outlineUV;
+bool alternate=false;
 uniform bool wakeVisible;
 uniform vec2 tear;
 uniform int mode;
@@ -17,7 +21,15 @@ float hash(vec2 p){
 uniform float clock;
 // RGB is already display-referred. A nonzero material ID denotes coverage.
 vec4 readInk(sampler2D tex,vec2 p){
- vec4 c=texture2D(tex,p);c.a=step(.008,c.a);return c;
+ vec4 c=texture2D(tex,p);
+ #ifdef SIGNAL_RGBA
+ // On the entry chart the probe and signature use premultiplied coverage
+ // rather than the cargo pass's material IDs. Preserve their fine edges.
+ c.rgb/=max(.001,c.a);
+ #else
+ c.a=step(.008,c.a);
+ #endif
+ return c;
 }
 vec4 ink(vec2 p){return readInk(geom,p);}
 vec4 splitInk(vec2 p,vec2 d){
@@ -26,6 +38,27 @@ vec4 splitInk(vec2 p,vec2 d){
 }
 float windowAt(float pos,float halfWidth,float feather){return 1.-smoothstep(halfWidth,halfWidth+feather,abs(pos));}
 vec2 unit;
+#ifdef ENTRY_SIGNAL
+uniform vec3 markWave;
+// The loading page can reproject a flat signature directly from its texture.
+// No Three.js, 3D model or second render pass is required for these echoes.
+uniform float exposure[5];
+vec4 signatureTrail(vec2 p){
+ vec4 layers=vec4(0.);
+ for(int i=4;i>=0;i--){
+  float t=exposure[i];
+  if(t<=0.)continue;
+  vec2 uv=(p-.5-vec2(.215,.295)*t)/(1.-.25*t)+.5;
+  vec4 c=texture2D(geom,uv);
+  float k=float(i)*.25;
+  vec3 tint=mix(vec3(.07,.96,1.),vec3(.63,.21,1.),k);
+  float light=dot(c.rgb,vec3(.3,.58,.12));
+  float alpha=c.a*(.92-.44*k);
+  layers=mix(layers,vec4(tint*(.6+.65*light),1.),alpha);
+ }
+ return layers;
+}
+#endif
 // Slice the warped projection of the exhibit and its echoes together.
 vec4 sheets(vec2 p,vec2 xy,float a){
  float h=xy.y-xy.x*.25,tick=floor(14.*clock);
@@ -33,7 +66,8 @@ vec4 sheets(vec2 p,vec2 xy,float a){
  float row=hash(vec2(floor(h/4.5),tick));
  vec2 axis=vec2(1.,.25)*unit;
  vec2 jump=axis*a*mix(.5,1.,room)*((row-.5)*14.+step(.85,gate)*sign(row-.55)*28.);
- vec4 front=ink(p+jump);
+ outlineUV=p+jump;
+ vec4 front=ink(outlineUV);
  vec4 wake=vec4(0.);
  if(wakeVisible&&front.a<.5){
   // Resample a few misregistered strips and drop fragments of adjacent rows.
@@ -43,7 +77,11 @@ vec4 sheets(vec2 p,vec2 xy,float a){
   float fault=min(1.,tear.y);
   float shear=step(.69,band)*sign(band-.84)*(23.+block*29.);
   vec2 shift=axis*shear*tear.y*mix(.62,1.,room);
+  #ifdef ENTRY_SIGNAL
+  wake=signatureTrail(p+jump*.25+shift);
+  #else
   wake=texture2D(other,p+jump*.25+shift);
+  #endif
   wake*=1.-fault*(.86*step(.83,block)+.12*step(.69,band));
  }
  float mask=front.a+(1.-front.a)*wake.a;
@@ -61,6 +99,7 @@ vec4 tracking(vec2 p,vec2 xy,float a){
  float band=hash(vec2(floor(xy.y/13.),floor(clock*11.)));
  float bend=sin(xy.y*.053+clock*11.)*(12.+roll*37.)+sin(xy.y*.013-clock*10.)*17.;
  p.x+=unit.x*a*(bend+(grit-.5)*(9.+roll*70.)+step(.875,band)*sin(row*.8)*38.);
+ outlineUV=p;
  vec4 c=splitInk(p,unit*vec2((3.+roll*10.)*a,0.));
  float cut=step(.88,grit)*.52+step(.967,band)*.63;
  c.rgb=mix(c.rgb,c.rgb*vec3(.52,1.,1.36)+vec3(.005,.105,.185)*c.a,.55*min(a,1.));
@@ -78,6 +117,7 @@ vec4 registerShift(vec2 p,vec2 xy,float a){
  float displacement=step(.54,band)*(band-.72)*212.+step(.79,d)*(d-.89)*302.;
  p.x+=unit.x*a*displacement;
  vec2 drift=vec2(18.+12.*step(.86,d),1.7*sin(t+xy.y*.012))*unit*a;
+ outlineUV=p;
  vec4 c=splitInk(p,drift);
  if(d>.903){
   vec4 strip=ink(p+vec2(a*42.*unit.x,0.));
@@ -96,6 +136,8 @@ vec4 splice(vec2 p,vec2 xy,float a){
  vec4 next=ink(p+offset),prior=readInk(other,p-offset*.61);
  vec4 result=mix(next,prior,depart);
  float ghost=step(.82,thin)*min(a,1.);
+ alternate=depart>.5||ghost>.5;
+ outlineUV=alternate?p-offset*.61:p+offset;
  result=mix(result,vec4(prior.bgr,prior.a),ghost);
  float y=dot(result.rgb,vec3(.25,.65,.1));
  vec3 duotone=mix(vec3(.12,.09,.135),vec3(1.,.87,.74),y)*result.a;
@@ -103,16 +145,31 @@ vec4 splice(vec2 p,vec2 xy,float a){
  result.rgb=mix(result.rgb,duotone,min(1.,a*1.27));
  return result;
 }
+float rimAt(sampler2D image){
+ if(texture2D(image,outlineUV).a>=.008)return 0.;
+ vec2 radius=clamp(min(viewport.x,viewport.y)*.0024,1.4,2.2)/viewport;
+ return selectionEdge(image,outlineUV,radius);
+}
 void main(){
+ vec2 p=v;
+ #ifdef ENTRY_SIGNAL
+ // Distort the complete image, including echoes, from the contact point.
+ if(markWave.z<1.6)p+=rippleOffset((v-markWave.xy)*viewport,92.,markWave.z,1.)/viewport;
+ #endif
+ outlineUV=p;
+ #ifdef SIGNAL_RGBA
+ unit=1./viewport;
+ #else
  unit=min(viewport.x,viewport.y)/760./viewport;
- vec2 xy=(v-center)/unit;
+ #endif
+ vec2 xy=(p-center)/unit;
  float packet=windowAt(phase-.51,.22,.29);
- vec4 c=ink(v);
+ vec4 c=ink(p);
  if(power>.001){
-  if(mode==1)c=sheets(v,xy,power*(.17+.83*packet));
-  if(mode==2)c=tracking(v,xy,power*(.28+.72*packet));
-  if(mode==3)c=registerShift(v,xy,power*(.40+.60*packet));
-  if(mode==4&&phase<1.08)c=splice(v,xy,power*windowAt(phase-.43,.18,.47));
+  if(mode==1)c=sheets(p,xy,power*(.17+.83*packet));
+  if(mode==2)c=tracking(p,xy,power*(.28+.72*packet));
+  if(mode==3)c=registerShift(p,xy,power*(.40+.60*packet));
+  if(mode==4&&phase<1.08)c=splice(p,xy,power*windowAt(phase-.43,.18,.47));
  }
  #ifdef STUDY_WAVE
  if(wave>.001){
@@ -128,5 +185,9 @@ void main(){
   c.a=max(c.a,wave*edge);
  }
  #endif
+ if(emphasis>0.){
+  float rim=emphasis*(alternate?rimAt(other):rimAt(geom));
+  c=mix(c,vec4(selectionInk,1.),rim);
+ }
  gl_FragColor=c;
 }
