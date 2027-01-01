@@ -37,6 +37,16 @@ async function start(){
  const mat=pass(U,shader),lensMat=pass(L,lensShader);
  const type=flightType(T,U);mat.defines={FLIGHT_TYPE:1};
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),mat);renderScreen.add(quad);
+ async function uploadSky(){
+  for(const texture of [spiral,moon,storm]){
+   await new Promise(requestAnimationFrame);
+   renderer.initTexture(texture);
+  }
+ }
+ const initialSpace=renderer.outputColorSpace;
+ renderer.outputColorSpace=T.LinearSRGBColorSpace;
+ try{await Promise.all([renderer.compileAsync(quad,ortho,renderScreen),uploadSky()])}
+ finally{renderer.outputColorSpace=initialSpace}
  const belt=asteroidBelt(T,renderScreen,U);
  const clip=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
  const ray=new T.Raycaster(),mouse=new T.Vector2(),hits=[];

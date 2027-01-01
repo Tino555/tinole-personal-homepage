@@ -5,11 +5,12 @@ function entrySignal(){
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  const events=new AbortController(),options={signal:events.signal};
  const sequence=cargoSequence(),beats=[0,.098,.225,.314,.441],trail=new Float32Array(5);
- let gl,uniforms,raf=0,last=0,time=0,waveX=0,waveY=0,waveStart=-Infinity,scale=1;
+ let gl,uniforms,pending,raf=0,last=0,time=0,waveX=0,waveY=0,waveStart=-Infinity,scale=1;
  canvas.id='entry-signal';canvas.hidden=true;canvas.setAttribute('aria-hidden','true');
  function setup(){
   gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:true,depth:false,antialias:false});
   if(!gl)throw Error('WebGL 2 unavailable');
+  const parallel=gl.getExtension('KHR_parallel_shader_compile');
   const program=gl.createProgram();
   function attach(type,source){
    const shader=gl.createShader(type);
@@ -32,6 +33,10 @@ function entrySignal(){
    #define gl_FragColor resultColor
    `+effects);
   gl.linkProgram(program);
+  gl.flush();
+  return {program,parallel};
+ }
+ function prepareMark(program){
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
   uniforms={};
@@ -111,7 +116,15 @@ function entrySignal(){
   cancelAnimationFrame(raf);last=0;
   if(document.hidden||reduce.matches||!mark.naturalWidth){waveStart=-Infinity;show(false);return}
   try{
-   if(!gl)setup();
+   if(!gl)pending=setup();
+   if(pending){
+    const {program,parallel}=pending;
+    if(gl.isContextLost())return stop();
+    if(parallel&&!gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR)){
+     raf=requestAnimationFrame(sync);return;
+    }
+    prepareMark(program);pending=null;
+   }
    tick(performance.now());
   }catch(error){console.warn('Entry signal unavailable',error);stop()}
  }
