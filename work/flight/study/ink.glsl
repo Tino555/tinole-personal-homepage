@@ -190,14 +190,20 @@ vec3 graphite(){
 }
 void main() {
   float phase=t-.3*(v.x-.5)-.085*(v.y-.5);
-  vec3 col;
-  if(phase<.386)col=outline();
-  else if(phase<.614)col=mix(outline(),dither(),smoothstep(.386,.614,phase));
-  else if(phase<1.32)col=dither();
-  else if(phase<1.68)col=mix(dither(),gallery(),smoothstep(1.32,1.68,phase));
-  else if(phase<2.38)col=gallery();
-  else if(phase<2.62)col=mix(gallery(),graphite(),smoothstep(2.38,2.62,phase));
-  else col=graphite();
+  vec3 col=vec3(0.);
+  if(phase<.614)col=outline();
+  if(phase>=.386&&phase<1.68){
+    vec3 dots=dither();
+    col=phase<.614?mix(col,dots,smoothstep(.386,.614,phase)):dots;
+  }
+  if(phase>=1.32&&phase<2.62){
+    vec3 bay=gallery();
+    col=phase<1.68?mix(col,bay,smoothstep(1.32,1.68,phase)):bay;
+  }
+  if(phase>=2.38){
+    vec3 pencil=graphite();
+    col=phase<2.62?mix(col,pencil,smoothstep(2.38,2.62,phase)):pencil;
+  }
   // Reserve a quiet band behind the controls on compact open-bay views.
   float margin=clamp(68./viewport.y,.095,.172);
   float veil=smoothstep(1.-margin,1.,v.y)+1.-smoothstep(0.,margin,v.y);

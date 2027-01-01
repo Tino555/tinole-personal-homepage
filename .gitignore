@@ -70,6 +70,7 @@
 !/work/flight/study/verification/selection.cjs
 !/work/flight/study/verification/entry-mark.cjs
 !/work/flight/study/verification/entry-ready.cjs
+!/work/flight/study/verification/flight-scroll.cjs
 !/work/flight/study/verification/gridworks.cjs
 !/work/flight/study/verification/socket.cjs
 !/work/flight/study/verification/pixel.cjs

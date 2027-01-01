@@ -252,7 +252,12 @@ async function start(){
   // Echoes and the selection rim extend beyond the geometry buffer.
   // Warp them together with the model using the combined frame's alpha.
   U.writeCoverage.value=fx&&(isolate||U.worldLight.value.lengthSq()>0);
-  quad.material=mat;renderer.setRenderTarget(fx?frame:null);renderer.render(renderScreen,ortho);
+  quad.material=mat;
+  renderer.setRenderTarget(fx?frame:null);
+  const displaySpace=renderer.outputColorSpace;
+  if(!fx)renderer.outputColorSpace=T.LinearSRGBColorSpace;
+  try{renderer.render(renderScreen,ortho)}
+  finally{if(!fx)renderer.outputColorSpace=displaySpace}
   if(isolate)cargo.draw(selected,station,signal,clock,portrait);
   if(fx){
    L.geom.value=U.writeCoverage.value?frame.texture:normalTex.texture;
